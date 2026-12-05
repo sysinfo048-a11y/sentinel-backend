@@ -40,3 +40,35 @@ services:
       #   sync: false
       # - key: RENDER_SERVICE_ID
       #   sync: false
+
+  # The judge-facing dashboard: same process serves the built SPA and /api/*.
+  - type: web
+    name: sentinel-dashboard
+    runtime: python
+    plan: free
+    rootDir: dashboard
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: VICTIM_URL
+        value: https://shopeasy-victim.onrender.com
+      - key: VICTIM_ADMIN_TOKEN
+        sync: false
+      - key: ACTION_MODE
+        value: http_reset
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
+      - key: OPENAI_MODEL
+        value: gemini-2.5-flash
+      - key: DB_PATH
+        value: /tmp/sentinel.db
+      - key: MEM_WARN_PCT
+        value: "75"
+      - key: POLL_SECONDS
+        value: "2"
+      - key: VERIFY_TIMEOUT_S
+        value: "120"
+      - key: CORS_ORIGINS
+        value: "*"
