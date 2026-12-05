@@ -19,7 +19,10 @@ class Settings:
     action_command: str = os.getenv("ACTION_COMMAND", "")
     render_api_key: str = os.getenv("RENDER_API_KEY", "")
     render_service_id: str = os.getenv("RENDER_SERVICE_ID", "")
+    # Any OpenAI-compatible provider works. Point OPENAI_BASE_URL at Gemini or
+    # Groq and put that provider's key in OPENAI_API_KEY — no code change.
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
+    openai_base_url: str = os.getenv("OPENAI_BASE_URL", "")
     openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
     cors_origins: str = os.getenv("CORS_ORIGINS", "*")
 

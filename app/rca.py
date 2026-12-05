@@ -31,10 +31,26 @@ async def analyze(incident_type: str, evidence: dict, log_lines: list[str]) -> d
     return _fallback(incident_type, evidence)
 
 
+def _parse_json(text: str) -> dict:
+    """Providers wrap JSON in fences or prose. Take the outermost object."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.split("```")[1]
+        if t.lower().startswith("json"):
+            t = t[4:]
+    start, end = t.find("{"), t.rfind("}")
+    if start >= 0 and end > start:
+        t = t[start : end + 1]
+    return json.loads(t)
+
+
 def _call_llm(incident_type: str, evidence: dict, log_lines: list[str]) -> dict:
     from openai import OpenAI
 
-    client = OpenAI(api_key=settings.openai_api_key)
+    kwargs = {"api_key": settings.openai_api_key}
+    if settings.openai_base_url:
+        kwargs["base_url"] = settings.openai_base_url
+    client = OpenAI(**kwargs)
     user = json.dumps(
         {
             "incident_type": incident_type,
@@ -43,16 +59,26 @@ def _call_llm(incident_type: str, evidence: dict, log_lines: list[str]) -> dict:
         },
         indent=2,
     )
-    resp = client.chat.completions.create(
-        model=settings.openai_model,
-        temperature=0.2,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": user},
-        ],
-    )
-    data = json.loads(resp.choices[0].message.content)
+    messages = [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": user},
+    ]
+    try:
+        resp = client.chat.completions.create(
+            model=settings.openai_model,
+            temperature=0.2,
+            response_format={"type": "json_object"},
+            messages=messages,
+        )
+    except Exception:
+        # Some OpenAI-compatible providers (Gemini, older Groq models) reject
+        # response_format. The system prompt already demands strict JSON.
+        resp = client.chat.completions.create(
+            model=settings.openai_model,
+            temperature=0.2,
+            messages=messages,
+        )
+    data = _parse_json(resp.choices[0].message.content)
     return _normalize(data, incident_type, evidence)
 
 

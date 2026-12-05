@@ -11,8 +11,13 @@ services:
         value: https://shopeasy-victim.onrender.com
       - key: ACTION_MODE
         value: render
+      # Free LLM path: Google AI Studio key (no card, no expiry) spoken over the
+      # OpenAI-compatible endpoint. To use OpenAI instead, delete these two and
+      # set OPENAI_MODEL=gpt-4o-mini with your OpenAI key.
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/
       - key: OPENAI_MODEL
-        value: gpt-4o-mini
+        value: gemini-2.5-flash
       - key: MEM_WARN_PCT
         value: "75"
       - key: POLL_SECONDS
