@@ -194,6 +194,18 @@ def service_metrics(sid: str, limit: int = 150):
     return db.recent_samples(max(1, min(limit, 500)))
 
 
+@app.get("/api/services/{sid}/logs")
+async def service_logs(sid: str):
+    """The service's own log lines, proxied so the dashboard has one origin."""
+    if sid != SERVICE_ID:
+        raise HTTPException(404, "unknown service")
+    try:
+        data = await victim_client.logs()
+    except Exception as e:
+        raise HTTPException(502, f"victim unreachable: {e}")
+    return {"lines": data.get("lines", [])}
+
+
 @app.get("/api/incidents")
 def incidents(limit: int = 50):
     return db.list_incidents(max(1, min(limit, 200)))
