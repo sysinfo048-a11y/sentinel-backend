@@ -82,6 +82,40 @@ async def diagnose(iid: str, incident_type: str, evidence: dict) -> None:
             )
 
 
+def _early_warning() -> dict | None:
+    """Create the "it is going to crash" incident before the threshold.
+
+    The detector only speaks once memory crosses the hard line. A demo where
+    the first sign of trouble is the crash is a worse demo than reality: the
+    climb is visible for a minute before that. This returns a warning anomaly
+    as soon as the leak is on and memory has risen for three checks straight,
+    so the dashboard can warn a person while there is still time to act.
+    """
+    s = db.recent_samples(6)
+    if len(s) < 3:
+        return None
+    tail = s[-3:]
+    if not tail[-1].get("leak_active"):
+        return None
+    mems = [float(x.get("mem_pct") or 0) for x in tail]
+    if mems[-1] < 60 or not (mems[0] < mems[1] < mems[2]):
+        return None
+    span = max(tail[-1]["ts"] - tail[0]["ts"], 1.0)
+    slope = (mems[-1] - mems[0]) / span
+    eta = int(max(0.0, (100.0 - mems[-1]) / slope)) if slope > 0 else None
+    return {
+        "type": "memory_exhaustion",
+        "severity": "warning",
+        "evidence": {
+            "phase": "early_warning",
+            "mem_now_pct": mems[-1],
+            "mem_trend_pct_per_min": round(slope * 60, 1),
+            "eta_s": eta,
+            "samples": 3,
+        },
+    }
+
+
 async def poll_once() -> dict | None:
     """One real poll. Returns the sample that was stored."""
     m = await victim_client.metrics()
@@ -94,6 +128,23 @@ async def poll_once() -> dict | None:
     anomaly = detector.evaluate(db.recent_samples(20))
 
     if active:
+        if active["status"] == "arming":
+            age = time.time() - float(active.get("created_at") or 0)
+            if age > 240 and not anomaly:
+                db.update_incident(
+                    active["id"],
+                    status="failed",
+                    verification={
+                        "verified": False,
+                        "summary": "The fault was cleared before it grew. This warning closed on its own.",
+                        "checks": [],
+                    },
+                )
+                db.append_action(
+                    active["id"],
+                    {"ts": time.time(), "step": "expire", "detail": "warning closed: fault cleared before threshold"},
+                )
+                return m
         if active["status"] == "arming" and anomaly:
             db.update_incident(
                 active["id"],
@@ -125,6 +176,23 @@ async def poll_once() -> dict | None:
             },
         )
         await diagnose(inc["id"], anomaly["type"], anomaly["evidence"])
+        return m
+
+    early = _early_warning()
+    if early:
+        inc = db.create_incident(settings.service_id, early)
+        db.update_incident(inc["id"], status="arming")
+        db.append_action(
+            inc["id"],
+            {
+                "ts": time.time(),
+                "step": "early_warning",
+                "detail": (
+                    f"memory at {early['evidence']['mem_now_pct']:.0f}% and climbing, "
+                    f"predicted crash in {early['evidence']['eta_s']}s"
+                ),
+            },
+        )
     return m
 
 

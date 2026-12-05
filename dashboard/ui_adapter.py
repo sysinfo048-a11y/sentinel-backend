@@ -336,6 +336,14 @@ def _incident(inc: dict) -> Incident:
     else:
         model = "pending"
     ev = inc.get("evidence") or {}
+    title = TITLE.get(inc["type"], "Service anomaly — ShopEasy storefront")
+    if status == "arming":
+        eta = _eta_seconds() or ev.get("eta_s")
+        title = "Early warning — memory climbing"
+        if eta:
+            title += f", crash predicted in {int(eta)}s"
+    elif status in ("detected", "diagnosed", "approved", "executing", "recovering") and _f((db.latest_sample() or {}).get("mem_pct")) >= 99:
+        title = "ShopEasy is down — memory exhausted"
     if status == "arming":
         root = "Fault injected on the victim. Waiting for the memory trend to cross the detection threshold."
     else:
@@ -347,7 +355,7 @@ def _incident(inc: dict) -> Incident:
     active = status in db.ACTIVE_STATUSES
     return Incident(
         id=inc["id"],
-        title=TITLE.get(inc["type"], "Service anomaly — ShopEasy storefront"),
+        title=title,
         scenario=inc["type"],
         severity=SEVERITY.get(inc.get("severity", "warning"), "Warning"),  # type: ignore[arg-type]
         serviceId=settings.service_id,
