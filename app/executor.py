@@ -1,0 +1,56 @@
+"""Action executor. Three modes, all real:
+
+http_reset  - local/dev: calls the victim's admin reset (frees the heap)
+render      - cloud demo: POST https://api.render.com/v1/services/{id}/restart
+command     - escape hatch: runs a shell command (restart a local process, etc.)
+"""
+import subprocess
+import time
+
+import httpx
+
+from . import victim_client
+from .config import settings
+
+
+async def execute(action: str) -> dict:
+    t0 = time.time()
+    if action != "restart_service":
+        return {"ok": False, "log": [f"unsupported action: {action}"], "duration_s": 0.0}
+
+    mode = settings.action_mode
+    try:
+        if mode == "http_reset":
+            data = await victim_client.admin_reset()
+            return {
+                "ok": True,
+                "log": [f"POST {settings.victim_url}/admin/reset -> {data}"],
+                "duration_s": round(time.time() - t0, 2),
+            }
+
+        if mode == "render":
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.post(
+                    f"https://api.render.com/v1/services/{settings.render_service_id}/restart",
+                    headers={
+                        "Authorization": f"Bearer {settings.render_api_key}",
+                        "Accept": "application/json",
+                    },
+                )
+            return {
+                "ok": r.status_code < 400,
+                "log": [f"POST api.render.com restart -> {r.status_code} {r.text[:200]}"],
+                "duration_s": round(time.time() - t0, 2),
+            }
+
+        if mode == "command":
+            p = subprocess.run(settings.action_command, shell=True, capture_output=True, text=True, timeout=60)
+            return {
+                "ok": p.returncode == 0,
+                "log": [f"command exit={p.returncode}", (p.stdout or "")[-300:], (p.stderr or "")[-300:]],
+                "duration_s": round(time.time() - t0, 2),
+            }
+
+        return {"ok": False, "log": [f"unknown ACTION_MODE: {mode}"], "duration_s": 0.0}
+    except Exception as e:
+        return {"ok": False, "log": [f"action failed: {e}"], "duration_s": round(time.time() - t0, 2)}
