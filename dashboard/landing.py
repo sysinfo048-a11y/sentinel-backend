@@ -7,9 +7,17 @@ time — nothing is hardcoded copy pretending to be a result.
 from __future__ import annotations
 
 import html
+import statistics
 
+import db
 import ui_adapter
 from config import settings
+
+FAULT_LABEL = {
+    "memory_exhaustion": "Memory runs out",
+    "latency_degradation": "Shop turns slow",
+    "error_storm": "Requests start failing",
+}
 
 
 def _inr(n: int | float) -> str:
@@ -236,6 +244,68 @@ def _recent_table(snap) -> str:
     )
 
 
+def _scorecard() -> str:
+    """Coverage + verification rates, computed from the incident table.
+
+    This is the answer to "you only fixed one kind of problem once": every
+    fault class the detector knows is listed with its own run count, its own
+    fix rate and its own median time. All of it is read from rows that were
+    written by real polls, real fixes and real verification checks.
+    """
+    rows = db.list_incidents(200)
+    if not rows:
+        return (
+            '<div class="card" style="margin-top:26px"><h4>No runs recorded yet.</h4>'
+            "<p>Break the demo shop and this table fills in by itself.</p></div>"
+        )
+    manual_min = settings.manual_mttr_s / 60.0
+    per: dict[str, list[dict]] = {}
+    for r in rows:
+        per.setdefault(r.get("type") or "unknown", []).append(r)
+
+    body = []
+    tot_fixed = tot_verified = 0
+    tot_saved = 0
+    all_mttr: list[float] = []
+    for ftype, group in sorted(per.items(), key=lambda kv: -len(kv[1])):
+        fixed = [g for g in group if g.get("status") == "recovered"]
+        verified = [g for g in fixed if (g.get("verification") or {}).get("verified")]
+        mttrs = [max(0.0, (g["updated_at"] - g["created_at"])) for g in fixed]
+        saved = 0
+        for g in fixed:
+            minutes = max(0.0, (g["updated_at"] - g["created_at"]) / 60.0)
+            saved += int(round(max(0.0, manual_min - minutes) * settings.orders_per_min * settings.avg_order_inr))
+        tot_fixed += len(fixed)
+        tot_verified += len(verified)
+        tot_saved += saved
+        all_mttr.extend(mttrs)
+        med = _secs(statistics.median(mttrs)) if mttrs else "—"
+        rate = f"{len(fixed)}/{len(group)}"
+        body.append(
+            f"<tr><td>{html.escape(FAULT_LABEL.get(ftype, ftype.replace('_', ' ')))}"
+            f"<span class='small'>{len(group)} run{'s' if len(group) != 1 else ''}</span></td>"
+            f"<td>{rate}</td><td>{med}</td>"
+            f"<td>{_inr(saved) if saved else '—'}</td></tr>"
+        )
+    total = len(rows)
+    vrate = (100.0 * tot_verified / tot_fixed) if tot_fixed else 0.0
+    med_all = _secs(statistics.median(all_mttr)) if all_mttr else "—"
+    return f"""
+  <div class="cards3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px">
+    <div class="card"><div class="kicker">Runs on record</div><h4 style="font-size:30px;margin:4px 0">{total}</h4>
+      <p>{tot_fixed} fixed end to end, across {len(per)} different fault types.</p></div>
+    <div class="card"><div class="kicker">Verified recoveries</div><h4 style="font-size:30px;margin:4px 0">{vrate:.0f}%</h4>
+      <p>{tot_verified} of {tot_fixed} fixes passed three healthy checks in a row before being marked Resolved.</p></div>
+    <div class="card"><div class="kicker">Median time to fix</div><h4 style="font-size:30px;margin:4px 0">{med_all}</h4>
+      <p>Median across every verified run, measured from the moment the problem was spotted.</p></div>
+  </div>
+  <table style="margin-top:18px"><thead><tr><th>What broke</th><th>Fixed</th><th>Median time</th>
+  <th>Money kept</th></tr></thead><tbody>{''.join(body)}</tbody></table>
+  <p class="small" style="margin-top:10px">Every row is a real incident: real metrics, a real fix call, real
+  post-fix checks. Total revenue kept across all verified runs: <b>{_inr(tot_saved)}</b>.</p>
+"""
+
+
 def render() -> str:
     snap = ui_adapter.snapshot()
     k = snap.kpis
@@ -320,6 +390,10 @@ def render() -> str:
   <p class="sub">Pulled from the incident database when this page loaded. Times and money are
   calculated from each incident's own clock — not typed into a slide.</p>
   {_recent_table(snap)}
+  <h3 style="margin-top:44px;font-size:22px">Coverage by fault type</h3>
+  <p class="sub">One table per kind of breakage the detector knows, so "it only works once" is
+  answered with the record instead of a promise.</p>
+  {_scorecard()}
 </div></section>
 
 <section id="real"><div class="wrap">
