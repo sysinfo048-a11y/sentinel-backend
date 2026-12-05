@@ -1,8 +1,12 @@
 """Action executor. Three modes, all real:
 
-http_reset  - calls the service's own remediation endpoint (frees the heap)
+http_reset  - calls the service's own remediation endpoint (clears every fault)
 render      - POST https://api.render.com/v1/services/{id}/restart
 command     - escape hatch: runs a shell command (restart a local process, etc.)
+
+`restart_service` and `clear_fault` both land on the service's own reset
+endpoint in http_reset mode; the label on the timeline is what the diagnosis
+recommended, the call underneath is the same real HTTP request.
 
 Every branch returns the actual call and its result in `log`, and the incident
 timeline stores it, so the dashboard can show what really ran.
@@ -18,7 +22,7 @@ from config import settings
 
 async def execute(action: str) -> dict:
     t0 = time.time()
-    if action != "restart_service":
+    if action not in ("restart_service", "clear_fault"):
         return {"ok": False, "log": [f"unsupported action: {action}"], "duration_s": 0.0}
 
     mode = settings.action_mode

@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 import ask
 import collector
 import db
+import landing
 import lifecycle
 import rca
 import report
@@ -51,6 +52,9 @@ if not DIST.exists():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    closed = db.sweep_active()
+    if closed:
+        print(f"[startup] closed {closed} incident(s) a previous run left mid-flight")
     task = asyncio.create_task(collector.run())
     yield
     task.cancel()
@@ -201,7 +205,7 @@ async def simulate(req: SimulateFailureRequest) -> Incident:
 @app.post("/api/incidents/{iid}/remediate", response_model=Incident)
 async def remediate(iid: str, req: RemediateRequest) -> Incident:
     inc = _incident_or_404(iid)
-    if req.actionId != "restart-service":
+    if req.actionId not in ("restart-service", "clear-errors", "clear-delay"):
         raise HTTPException(400, f"unknown action: {req.actionId}")
     if inc["status"] != "diagnosed":
         raise HTTPException(409, f"cannot execute in status {inc['status']}")
@@ -331,6 +335,15 @@ def add_server(req: CreateServerRequest) -> ServiceNode:
         "this deployment monitors one real service. Adding synthetic nodes "
         "would put fake servers on the dashboard.",
     )
+
+
+# --------------------------------------------------------------------------- #
+# public site
+# --------------------------------------------------------------------------- #
+@app.get("/site", response_class=HTMLResponse)
+def public_site() -> HTMLResponse:
+    """One plain-language page for judges: pitch, live numbers, proof, answers."""
+    return HTMLResponse(landing.render())
 
 
 # --------------------------------------------------------------------------- #

@@ -51,7 +51,13 @@ def init() -> None:
         )
         # forward migration for the dashboard-only telemetry fields
         have = {row[1] for row in c.execute("PRAGMA table_info(samples)").fetchall()}
-        for col, decl in (("disk_pct", "REAL"), ("net_mbps", "REAL"), ("uptime_s", "REAL")):
+        for col, decl in (
+            ("disk_pct", "REAL"),
+            ("net_mbps", "REAL"),
+            ("uptime_s", "REAL"),
+            ("slow_ms", "REAL"),
+            ("error_rate", "REAL"),
+        ):
             if col not in have:
                 c.execute(f"ALTER TABLE samples ADD COLUMN {col} {decl}")
 
@@ -60,7 +66,7 @@ def add_sample(m: dict[str, Any]) -> None:
     with _conn() as c:
         c.execute(
             "INSERT INTO samples(ts, mem_pct, mem_mb, cpu_pct, latency_ms, requests, errors, leak_active, "
-            "disk_pct, net_mbps, uptime_s) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            "disk_pct, net_mbps, uptime_s, slow_ms, error_rate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 time.time(),
                 m.get("mem_pct"),
@@ -73,6 +79,8 @@ def add_sample(m: dict[str, Any]) -> None:
                 m.get("disk_pct"),
                 m.get("net_mbps"),
                 m.get("uptime_s"),
+                m.get("slow_ms"),
+                m.get("error_rate"),
             ),
         )
 
@@ -126,6 +134,25 @@ def list_incidents(limit: int = 50) -> list[dict]:
     with _conn() as c:
         rows = c.execute("SELECT * FROM incidents ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
     return [_row_to_incident(r) for r in rows]
+
+
+def sweep_active(reason: str = "backend restarted while this incident was in flight") -> int:
+    """Close incidents a restart left mid-flight.
+
+    The approve -> execute -> verify chain runs as an asyncio task. If the
+    process dies between approve and close, the row stays in an active status
+    forever and the dashboard shows a spinner that can never resolve. Closing
+    them at boot keeps every screen honest: a task that died is a failed run,
+    not a pending one.
+    """
+    q = (
+        f"UPDATE incidents SET status='failed', updated_at=?, verification=? "
+        f"WHERE status IN ({','.join('?' * len(ACTIVE_STATUSES))})"
+    )
+    payload = json.dumps({"verified": False, "summary": reason, "checks": []})
+    with _conn() as c:
+        cur = c.execute(q, (time.time(), payload, *ACTIVE_STATUSES))
+        return cur.rowcount
 
 
 def update_incident(iid: str, **fields: Any) -> None:

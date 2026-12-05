@@ -14,9 +14,9 @@ SYSTEM = (
     "Reply with STRICT JSON only, no markdown, with exactly these keys: "
     "root_cause (string, one short paragraph), confidence (number 0-1), "
     "evidence (array of 3-6 short factual strings, each tied to a number or log line), "
-    "action (one of: restart_service), risk (one of: low, medium, high), "
+    "action (one of: restart_service, clear_fault), risk (one of: low, medium, high), "
     "reason (string, why this action fixes it), "
-    "alternative (string, one fallback action if restart fails)."
+    "alternative (string, one fallback action if the first fails)."
 )
 
 
@@ -91,7 +91,7 @@ def _normalize(data: dict, incident_type: str, evidence: dict) -> dict:
         "root_cause": str(data.get("root_cause") or "Undetermined"),
         "confidence": max(0.0, min(1.0, conf)),
         "evidence": [str(x) for x in ev][:6],
-        "action": data.get("action") if data.get("action") in ("restart_service",) else "restart_service",
+        "action": data.get("action") if data.get("action") in ("restart_service", "clear_fault") else "restart_service",
         "risk": data.get("risk") if data.get("risk") in ("low", "medium", "high") else "low",
         "reason": str(data.get("reason") or "Restart clears the exhausted state and restores baseline performance."),
         "alternative": str(data.get("alternative") or "Scale the instance if restart does not recover the service."),
@@ -118,25 +118,47 @@ def _fallback(incident_type: str, evidence: dict) -> dict:
             ev.append(f"response latency {lat}ms at {mem}% memory" + (" (GC pressure)" if lat > 500 else ""))
         else:
             ev.append("no request latency sampled in the window (app idle)")
+        action = "restart_service"
+        reason = "A restart clears the exhausted heap and returns the process to a clean state."
+        alternative = "Scale the instance up if the leak persists after restart."
+    elif incident_type == "error_storm":
+        rc = (
+            "A large share of customer requests is failing with server errors while the process is "
+            "still up and answering. That points at a fault inside the request path, not at a dead "
+            "host or a network problem. The failing share is measured, not estimated."
+        )
+        ev = [
+            f"{evidence.get('errors_delta')} errors out of {evidence.get('requests_delta')} requests in {evidence.get('window_s')}s",
+            f"error ratio {evidence.get('error_ratio_pct')}% (service reports {evidence.get('reported_rate_pct')}%)",
+            f"memory at {mem}% and latency at {lat}ms, so the process itself is alive",
+            "the service is still returning real 500 pages to customers",
+        ]
+        action = "clear_fault"
+        reason = "Clearing the injected failure path stops the 500s and lets every request succeed again."
+        alternative = "Roll back the last release if errors return after the fault is cleared."
     else:
         rc = (
-            "Response latency degraded sharply across consecutive samples while memory pressure is elevated. "
-            "The service is spending time on internal state rather than serving requests."
+            "Every response is being delayed by a fixed amount while memory and error rate stay flat. "
+            "A constant added delay with healthy resources is a code or configuration fault in the "
+            "request path, not saturation and not load."
         )
         ev = [
             f"latency {evidence.get('latency_ms_start')}ms -> {lat}ms in {evidence.get('window_s')}s",
-            f"memory at {mem}% during the degradation",
+            f"the service reports a fixed {evidence.get('injected_delay_ms')}ms delay on every request",
+            f"memory at {mem}% and error count flat, so this is not resource pressure",
             f"request counter moved {req_delta:+d} across the same window",
-            "no upstream dependency errors in the log window",
         ]
+        action = "clear_fault"
+        reason = "Removing the injected delay returns response times to baseline without a restart."
+        alternative = "Restart the service if the delay survives the fault clear."
     return {
         "root_cause": rc,
         "confidence": 0.75,
         "evidence": ev,
-        "action": "restart_service",
+        "action": action,
         "risk": "low",
-        "reason": "A restart clears the exhausted heap and returns the process to a clean state.",
-        "alternative": "Scale the instance up if the leak persists after restart.",
+        "reason": reason,
+        "alternative": alternative,
         "source": "rule_fallback",
     }
 

@@ -55,6 +55,13 @@ STATUS_MAP = {
 TITLE = {
     "memory_exhaustion": "Memory exhaustion — ShopEasy storefront",
     "latency_degradation": "Latency degradation — ShopEasy storefront",
+    "error_storm": "Error storm — ShopEasy storefront",
+}
+
+ACTION_TITLE = {
+    "memory_exhaustion": ("restart-service", "Restart ShopEasy service"),
+    "latency_degradation": ("clear-delay", "Remove the added delay"),
+    "error_storm": ("clear-errors", "Clear the failing request path"),
 }
 
 SEVERITY = {"critical": "Critical", "warning": "Warning", "info": "Info"}
@@ -255,10 +262,13 @@ def _action(inc: dict, status: str, rec: dict, actions: list[dict]) -> list[Reme
         command = f"POST https://api.render.com/v1/services/{settings.render_service_id}/restart"
     else:
         command = f"POST {settings.victim_url}/admin/reset"
+    action_id, action_title = ACTION_TITLE.get(
+        inc.get("type", "memory_exhaustion"), ("restart-service", "Restart ShopEasy service")
+    )
     return [
         RemediationAction(
-            id="restart-service",
-            title="Restart ShopEasy service",
+            id=action_id,
+            title=action_title,
             description=str(rec.get("reason") or "Clear the exhausted heap and return the process to a clean state."),
             command=command,
             riskLevel=rec.get("risk", "low"),  # type: ignore[arg-type]

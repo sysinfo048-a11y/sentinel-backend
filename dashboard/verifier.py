@@ -19,6 +19,7 @@ async def verify(before: dict | None = None) -> dict:
             ok = (
                 h.get("status") == "ok"
                 and float(m.get("mem_pct") or 0) < 70
+                and float(m.get("error_rate") or 0) == 0
                 and p["latency_ms"] < 800
             )
             checks.append(
@@ -28,6 +29,7 @@ async def verify(before: dict | None = None) -> dict:
                     "mem_pct": m.get("mem_pct"),
                     "latency_ms": round(p["latency_ms"], 1),
                     "cpu_pct": m.get("cpu_pct"),
+                    "error_rate": m.get("error_rate"),
                 }
             )
             good_streak = good_streak + 1 if ok else 0
@@ -40,6 +42,7 @@ async def verify(before: dict | None = None) -> dict:
                         "mem_pct": m.get("mem_pct"),
                         "latency_ms": round(p["latency_ms"], 1),
                         "cpu_pct": m.get("cpu_pct"),
+                        "error_rate": m.get("error_rate"),
                     },
                     "checks": checks,
                 }

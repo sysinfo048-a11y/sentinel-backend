@@ -121,15 +121,23 @@ def _fallback(ctx: dict, question: str) -> dict:
                 f"{int(req):+d}, so traffic was not driving it."
             )
     elif any(w in q for w in ("fix", "repair", "restart", "what did you do", "action")):
-        answer = (
-            f"Sentinel restarted the ShopEasy service ({ctx.get('recommended_action') or 'restart_service'}). "
-            f"{ctx.get('why_it_works') or 'A restart clears the leaked memory.'}"
+        action = ctx.get("recommended_action") or "restart_service"
+        did = (
+            "restarted the ShopEasy service"
+            if action == "restart_service"
+            else "cleared the injected fault on the ShopEasy service"
         )
+        why = ctx.get("why_it_works") or (
+            "A restart clears the leaked memory."
+            if action == "restart_service"
+            else "Clearing the fault removes the added delay or the failing request path."
+        )
+        answer = f"Sentinel {did} ({action}). {why}"
     elif any(w in q for w in ("safe", "risk", "danger", "break")):
         answer = (
             f"The recommended action was rated {ctx.get('risk') or 'low'} risk. "
-            "It restarts one service and Sentinel checks memory and page speed afterwards "
-            "before closing the incident."
+            "It changes one service, and Sentinel checks health, memory, errors and page "
+            "speed afterwards before closing the incident."
         )
     elif any(w in q for w in ("how long", "time", "mttr", "minutes", "seconds")):
         start, end = ctx.get("detected_at"), ctx.get("closed_at")

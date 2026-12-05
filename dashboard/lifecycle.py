@@ -33,6 +33,7 @@ async def run_incident(iid: str) -> None:
             "mem_pct": before.get("mem_pct"),
             "latency_ms": before.get("latency_ms"),
             "cpu_pct": before.get("cpu_pct"),
+            "error_rate": before.get("error_rate"),
         }
         if before
         else None

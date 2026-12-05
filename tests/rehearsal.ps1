@@ -34,6 +34,23 @@ for ($i = 0; $i -lt 5; $i++) {
 
 Line ""
 Line "=== 3. arm the real fault ON THE SHOP (dashboard untouched) ==="
+# Snapshot the ids that already exist, so the watcher below can only latch onto
+# the incident this run creates - never an older one left over from a previous
+# run (a stale Escalated row is still "not Resolved" and used to fool this).
+$snapPre = Invoke-RestMethod "$Backend/api/dashboard"
+$beforeIds = @($snapPre.incidents | ForEach-Object { $_.id })
+Line ("  incidents already on record: {0}" -f $beforeIds.Count)
+# The collector keeps exactly one active incident. A stale one from an earlier
+# run would swallow this rehearsal's fault, so close anything still open first.
+$stale = @($snapPre.incidents | Where-Object { $_.status -in @("Analyzing", "Awaiting Approval") })
+foreach ($a in $stale) {
+    try {
+        Invoke-RestMethod -Method Post "$Backend/api/incidents/$($a.id)/reject" | Out-Null
+        Line ("  closed stale incident {0} ({1})" -f $a.id, $a.status)
+    } catch {
+        Line ("  could not close stale {0}: {1}" -f $a.id, $_.Exception.Message)
+    }
+}
 # Reset first so the leak starts from a clean heap, then press the shop's own
 # button the way a person would: POST /demo/leak. The dashboard is never told.
 # HttpClient with redirects off: Windows PowerShell 5.1's Invoke-WebRequest
@@ -60,9 +77,9 @@ while (((Get-Date) - $t0).TotalSeconds -lt $DetectTimeoutS) {
     Start-Sleep -Seconds 2
     $snap = Invoke-RestMethod "$Backend/api/dashboard"
     if (-not $inc) {
-        $active = @($snap.incidents | Where-Object { $_.status -notin @("Resolved", "Rejected") })
-        if ($active.Count -gt 0) {
-            $inc = $active[0]
+        $fresh = @($snap.incidents | Where-Object { $_.id -notin $beforeIds })
+        if ($fresh.Count -gt 0) {
+            $inc = $fresh[0]
             Line ("  auto-detected incident {0} at t+{1}s - no dashboard action taken" -f $inc.id, [int]((Get-Date) - $t0).TotalSeconds)
         }
     }
