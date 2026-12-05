@@ -11,7 +11,7 @@ dashboard/
   main.py          /api/* routes + SPA fallback + SSE stream
   collector.py     2s poll loop: fetch victim metrics, run detector, drive lifecycle
   detector.py      explainable rules over the measured window (no ML black box)
-  rca.py           OpenAI-compatible LLM (Gemini 2.5 Flash default) + deterministic fallback
+  rca.py           OpenAI-compatible LLM (Gemini 3.5 Flash Lite default) + deterministic fallback
   executor.py      http_reset | render | command, with fallback and a written reason
   verifier.py      3 consecutive clean checks or the incident fails
   lifecycle.py     arming → detected → diagnosed → approved → executing → recovering → recovered
@@ -55,7 +55,7 @@ Sentinel touches.
 | `ACTION_MODE` | `http_reset` | `render` needs `RENDER_API_KEY` + `RENDER_SERVICE_ID` |
 | `OPENAI_API_KEY` | — | absent → rule fallback |
 | `OPENAI_BASE_URL` | Gemini OpenAI-compat | swap for Groq/OpenAI without code change |
-| `OPENAI_MODEL` | `gemini-2.5-flash` | |
+| `OPENAI_MODEL` | `gemini-3.5-flash-lite` | |
 | `MEM_WARN_PCT` | `75` | detection threshold |
 | `POLL_SECONDS` | `2` | collector cadence |
 | `VERIFY_TIMEOUT_S` | `120` | verification budget |

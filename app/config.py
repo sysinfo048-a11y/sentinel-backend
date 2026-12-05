@@ -19,11 +19,16 @@ class Settings:
     action_command: str = os.getenv("ACTION_COMMAND", "")
     render_api_key: str = os.getenv("RENDER_API_KEY", "")
     render_service_id: str = os.getenv("RENDER_SERVICE_ID", "")
-    # Any OpenAI-compatible provider works. Point OPENAI_BASE_URL at Gemini or
-    # Groq and put that provider's key in OPENAI_API_KEY — no code change.
+    # Any OpenAI-compatible provider works. Point OPENAI_BASE_URL at Gemini,
+    # Groq, or Adaption and put that provider's key in OPENAI_API_KEY.
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
     openai_base_url: str = os.getenv("OPENAI_BASE_URL", "")
-    openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    openai_model: str = os.getenv("OPENAI_MODEL", "gemini-3.5-flash-lite")
+    # Adaption AI: Adaptive Data corpus + Responses API file_search.
+    adaption_api_key: str = os.getenv("ADAPTION_API_KEY", "")
+    adaption_dataset_id: str = os.getenv("ADAPTION_DATASET_ID", "")
+    adaption_model: str = os.getenv("ADAPTION_MODEL", "deepseek-v4-flash")
+    adaption_timeout_s: float = float(os.getenv("ADAPTION_TIMEOUT_S", "35"))
     cors_origins: str = os.getenv("CORS_ORIGINS", "*")
 
 

@@ -35,7 +35,7 @@ class Settings:
     # diagnosis — any OpenAI-compatible provider (Gemini, Groq, OpenAI)
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
     openai_base_url: str = os.getenv("OPENAI_BASE_URL", "")
-    openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    openai_model: str = os.getenv("OPENAI_MODEL", "gemini-3.5-flash-lite")
 
     cors_origins: str = os.getenv("CORS_ORIGINS", "*")
 
