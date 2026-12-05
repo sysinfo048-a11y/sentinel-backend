@@ -58,6 +58,15 @@ app/               earlier API-only iteration, kept for history
 | GET | `/api/incidents/{id}/report` | self-contained HTML postmortem download |
 | POST | `/api/settings` | runtime thresholds (stored, applied next tick) |
 
+## Deploy
+
+One click: [Deploy sentinel-dashboard to Render](https://dashboard.render.com/blueprint/new?repo=https://github.com/sysinfo048-a11y/sentinel-backend)
+
+`render.yaml` creates the free web service, prompts for `VICTIM_ADMIN_TOKEN`
+(the shop's admin token) and `OPENAI_API_KEY` (optional — the rule fallback
+runs without it), and points `VICTIM_URL` at the live shop. Health check is
+`/api/health`; `llm: true` in that payload confirms the model key is live.
+
 ## Verify it
 
 `tests/rehearsal.ps1` drives the whole loop against any deployment and prints
