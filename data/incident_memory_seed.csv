@@ -1,0 +1,2401 @@
+prompt,completion,incident_type,outcome,service,created_at
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 28,
+    ""mem_start_pct"": 72.0,
+    ""mem_now_pct"": 91.9,
+    ""mem_trend_pct_per_min"": 42.6,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 17,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.3 MB, heap=91.9%"",
+    ""session_store size=3033 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+17 errors=0 window=28s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.85, ""evidence"": [""memory climbed 72.0% -> 91.9% in 28s"", ""trend 42.6% per minute with requests_delta +17"", ""gc: freed 1.3 MB, heap=91.9%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T00:00:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 7,
+    ""latency_ms_start"": 403,
+    ""latency_ms_now"": 2352,
+    ""mem_pct_now"": 73.7,
+    ""requests_delta"": 3,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2352ms path=/checkout"",
+    ""gc pause 181ms heap=73.7%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+3 errors=8 window=7s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 403ms -> 2352ms in 7s"", ""memory at 73.7% during the degradation"", ""gc pause 181ms heap=73.7%"", ""requests_delta +3; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T00:00:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""mem_start_pct"": 83.7,
+    ""mem_now_pct"": 94.3,
+    ""mem_trend_pct_per_min"": 79.5,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 35,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.5 MB, heap=94.3%"",
+    ""session_store size=3927 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+35 errors=1 window=8s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 83.7% -> 94.3% in 8s"", ""trend 79.5% per minute with requests_delta +35"", ""gc: freed 0.5 MB, heap=94.3%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T00:37:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""latency_ms_start"": 1047,
+    ""latency_ms_now"": 2808,
+    ""mem_pct_now"": 77.3,
+    ""requests_delta"": 5,
+    ""errors_now"": 7,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2808ms path=/checkout"",
+    ""gc pause 354ms heap=77.3%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+5 errors=7 window=11s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.9, ""evidence"": [""latency 1047ms -> 2808ms in 11s"", ""memory at 77.3% during the degradation"", ""gc pause 354ms heap=77.3%"", ""requests_delta +5; errors 7 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T00:37:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 25,
+    ""mem_start_pct"": 75.3,
+    ""mem_now_pct"": 93.4,
+    ""mem_trend_pct_per_min"": 43.4,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 24,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.2 MB, heap=93.4%"",
+    ""session_store size=1733 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+24 errors=0 window=25s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.93, ""evidence"": [""memory climbed 75.3% -> 93.4% in 25s"", ""trend 43.4% per minute with requests_delta +24"", ""gc: freed 0.2 MB, heap=93.4%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T01:14:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 464,
+    ""latency_ms_now"": 3257,
+    ""mem_pct_now"": 78.5,
+    ""requests_delta"": 46,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3257ms path=/checkout"",
+    ""gc pause 269ms heap=78.5%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+46 errors=2 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 464ms -> 3257ms in 12s"", ""memory at 78.5% during the degradation"", ""gc pause 269ms heap=78.5%"", ""requests_delta +46; errors 2 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T01:14:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 29,
+    ""mem_start_pct"": 81.7,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 34.8,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 93,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.4 MB, heap=98.5%"",
+    ""session_store size=2354 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+93 errors=1 window=29s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.93, ""evidence"": [""memory climbed 81.7% -> 98.5% in 29s"", ""trend 34.8% per minute with requests_delta +93"", ""gc: freed 0.4 MB, heap=98.5%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T01:51:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""latency_ms_start"": 404,
+    ""latency_ms_now"": 2728,
+    ""mem_pct_now"": 86.2,
+    ""requests_delta"": 7,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2728ms path=/checkout"",
+    ""gc pause 96ms heap=86.2%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+7 errors=3 window=14s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.8, ""evidence"": [""latency 404ms -> 2728ms in 14s"", ""memory at 86.2% during the degradation"", ""gc pause 96ms heap=86.2%"", ""requests_delta +7; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T01:51:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 26,
+    ""mem_start_pct"": 85.8,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 29.3,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 50,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.3 MB, heap=98.5%"",
+    ""session_store size=1371 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+50 errors=3 window=26s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.88, ""evidence"": [""memory climbed 85.8% -> 98.5% in 26s"", ""trend 29.3% per minute with requests_delta +50"", ""gc: freed 0.3 MB, heap=98.5%"", ""heap limit 1024 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T02:28:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 778,
+    ""latency_ms_now"": 3154,
+    ""mem_pct_now"": 88.2,
+    ""requests_delta"": 51,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3154ms path=/checkout"",
+    ""gc pause 192ms heap=88.2%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+51 errors=5 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.82, ""evidence"": [""latency 778ms -> 3154ms in 17s"", ""memory at 88.2% during the degradation"", ""gc pause 192ms heap=88.2%"", ""requests_delta +51; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T02:28:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""mem_start_pct"": 72.8,
+    ""mem_now_pct"": 83.4,
+    ""mem_trend_pct_per_min"": 57.8,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 76,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=83.4%"",
+    ""session_store size=3240 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+76 errors=0 window=11s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.84, ""evidence"": [""memory climbed 72.8% -> 83.4% in 11s"", ""trend 57.8% per minute with requests_delta +76"", ""gc: freed 0.8 MB, heap=83.4%"", ""heap limit 1024 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T03:05:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""latency_ms_start"": 918,
+    ""latency_ms_now"": 1869,
+    ""mem_pct_now"": 80.2,
+    ""requests_delta"": 68,
+    ""errors_now"": 4,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1869ms path=/checkout"",
+    ""gc pause 408ms heap=80.2%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+68 errors=4 window=16s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.74, ""evidence"": [""latency 918ms -> 1869ms in 16s"", ""memory at 80.2% during the degradation"", ""gc pause 408ms heap=80.2%"", ""requests_delta +68; errors 4 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T03:05:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 22,
+    ""mem_start_pct"": 70.1,
+    ""mem_now_pct"": 89.7,
+    ""mem_trend_pct_per_min"": 53.5,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 64,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.0 MB, heap=89.7%"",
+    ""session_store size=1235 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+64 errors=1 window=22s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.9, ""evidence"": [""memory climbed 70.1% -> 89.7% in 22s"", ""trend 53.5% per minute with requests_delta +64"", ""gc: freed 1.0 MB, heap=89.7%"", ""heap limit 1024 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T03:42:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 9,
+    ""latency_ms_start"": 336,
+    ""latency_ms_now"": 2931,
+    ""mem_pct_now"": 83.2,
+    ""requests_delta"": 69,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2931ms path=/checkout"",
+    ""gc pause 80ms heap=83.2%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+69 errors=8 window=9s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.81, ""evidence"": [""latency 336ms -> 2931ms in 9s"", ""memory at 83.2% during the degradation"", ""gc pause 80ms heap=83.2%"", ""requests_delta +69; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T03:42:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""mem_start_pct"": 74.3,
+    ""mem_now_pct"": 86.2,
+    ""mem_trend_pct_per_min"": 42.0,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 10,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=86.2%"",
+    ""session_store size=3915 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+10 errors=3 window=17s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 74.3% -> 86.2% in 17s"", ""trend 42.0% per minute with requests_delta +10"", ""gc: freed 1.5 MB, heap=86.2%"", ""heap limit 1024 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T04:19:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""latency_ms_start"": 451,
+    ""latency_ms_now"": 3561,
+    ""mem_pct_now"": 87.3,
+    ""requests_delta"": 54,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3561ms path=/checkout"",
+    ""gc pause 356ms heap=87.3%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+54 errors=3 window=8s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.86, ""evidence"": [""latency 451ms -> 3561ms in 8s"", ""memory at 87.3% during the degradation"", ""gc pause 356ms heap=87.3%"", ""requests_delta +54; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T04:19:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 28,
+    ""mem_start_pct"": 76.7,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 46.7,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 31,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.2 MB, heap=98.5%"",
+    ""session_store size=886 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+31 errors=1 window=28s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.85, ""evidence"": [""memory climbed 76.7% -> 98.5% in 28s"", ""trend 46.7% per minute with requests_delta +31"", ""gc: freed 0.2 MB, heap=98.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T04:56:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 826,
+    ""latency_ms_now"": 1641,
+    ""mem_pct_now"": 63.5,
+    ""requests_delta"": 4,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1641ms path=/checkout"",
+    ""gc pause 116ms heap=63.5%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+4 errors=5 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.77, ""evidence"": [""latency 826ms -> 1641ms in 17s"", ""memory at 63.5% during the degradation"", ""gc pause 116ms heap=63.5%"", ""requests_delta +4; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T04:56:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 25,
+    ""mem_start_pct"": 72.4,
+    ""mem_now_pct"": 95.4,
+    ""mem_trend_pct_per_min"": 55.2,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 60,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.4 MB, heap=95.4%"",
+    ""session_store size=4107 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+60 errors=1 window=25s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.78, ""evidence"": [""memory climbed 72.4% -> 95.4% in 25s"", ""trend 55.2% per minute with requests_delta +60"", ""gc: freed 1.4 MB, heap=95.4%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T05:33:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 542,
+    ""latency_ms_now"": 3134,
+    ""mem_pct_now"": 70.2,
+    ""requests_delta"": 6,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3134ms path=/checkout"",
+    ""gc pause 111ms heap=70.2%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+6 errors=1 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.86, ""evidence"": [""latency 542ms -> 3134ms in 12s"", ""memory at 70.2% during the degradation"", ""gc pause 111ms heap=70.2%"", ""requests_delta +6; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T05:33:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""mem_start_pct"": 73.4,
+    ""mem_now_pct"": 88.6,
+    ""mem_trend_pct_per_min"": 65.1,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 35,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.5 MB, heap=88.6%"",
+    ""session_store size=1108 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+35 errors=3 window=14s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.89, ""evidence"": [""memory climbed 73.4% -> 88.6% in 14s"", ""trend 65.1% per minute with requests_delta +35"", ""gc: freed 0.5 MB, heap=88.6%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T06:10:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 6,
+    ""latency_ms_start"": 847,
+    ""latency_ms_now"": 3614,
+    ""mem_pct_now"": 85.9,
+    ""requests_delta"": 11,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3614ms path=/checkout"",
+    ""gc pause 165ms heap=85.9%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+11 errors=3 window=6s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.81, ""evidence"": [""latency 847ms -> 3614ms in 6s"", ""memory at 85.9% during the degradation"", ""gc pause 165ms heap=85.9%"", ""requests_delta +11; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T06:10:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 9,
+    ""mem_start_pct"": 73.0,
+    ""mem_now_pct"": 81.0,
+    ""mem_trend_pct_per_min"": 53.3,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 118,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.6 MB, heap=81.0%"",
+    ""session_store size=3653 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+118 errors=3 window=9s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.77, ""evidence"": [""memory climbed 73.0% -> 81.0% in 9s"", ""trend 53.3% per minute with requests_delta +118"", ""gc: freed 0.6 MB, heap=81.0%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T06:47:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 6,
+    ""latency_ms_start"": 773,
+    ""latency_ms_now"": 3620,
+    ""mem_pct_now"": 57.3,
+    ""requests_delta"": 40,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3620ms path=/checkout"",
+    ""gc pause 105ms heap=57.3%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+40 errors=0 window=6s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.82, ""evidence"": [""latency 773ms -> 3620ms in 6s"", ""memory at 57.3% during the degradation"", ""gc pause 105ms heap=57.3%"", ""requests_delta +40; errors 0 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T06:47:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 9,
+    ""mem_start_pct"": 87.3,
+    ""mem_now_pct"": 96.6,
+    ""mem_trend_pct_per_min"": 62.0,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 76,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=96.6%"",
+    ""session_store size=1763 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+76 errors=0 window=9s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 87.3% -> 96.6% in 9s"", ""trend 62.0% per minute with requests_delta +76"", ""gc: freed 1.2 MB, heap=96.6%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T07:24:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 788,
+    ""latency_ms_now"": 1562,
+    ""mem_pct_now"": 77.9,
+    ""requests_delta"": 53,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1562ms path=/checkout"",
+    ""gc pause 241ms heap=77.9%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+53 errors=8 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 788ms -> 1562ms in 15s"", ""memory at 77.9% during the degradation"", ""gc pause 241ms heap=77.9%"", ""requests_delta +53; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T07:24:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""mem_start_pct"": 74.8,
+    ""mem_now_pct"": 84.9,
+    ""mem_trend_pct_per_min"": 40.4,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 58,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.7 MB, heap=84.9%"",
+    ""session_store size=1097 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+58 errors=2 window=15s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.83, ""evidence"": [""memory climbed 74.8% -> 84.9% in 15s"", ""trend 40.4% per minute with requests_delta +58"", ""gc: freed 1.7 MB, heap=84.9%"", ""heap limit 1024 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T08:01:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 7,
+    ""latency_ms_start"": 730,
+    ""latency_ms_now"": 2273,
+    ""mem_pct_now"": 73.7,
+    ""requests_delta"": 16,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2273ms path=/checkout"",
+    ""gc pause 115ms heap=73.7%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+16 errors=5 window=7s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.79, ""evidence"": [""latency 730ms -> 2273ms in 7s"", ""memory at 73.7% during the degradation"", ""gc pause 115ms heap=73.7%"", ""requests_delta +16; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T08:01:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 25,
+    ""mem_start_pct"": 82.7,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 37.9,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 1,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.7 MB, heap=98.5%"",
+    ""session_store size=1224 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+1 errors=2 window=25s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.79, ""evidence"": [""memory climbed 82.7% -> 98.5% in 25s"", ""trend 37.9% per minute with requests_delta +1"", ""gc: freed 1.7 MB, heap=98.5%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T08:38:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""latency_ms_start"": 339,
+    ""latency_ms_now"": 2515,
+    ""mem_pct_now"": 65.4,
+    ""requests_delta"": 26,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2515ms path=/checkout"",
+    ""gc pause 184ms heap=65.4%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+26 errors=5 window=14s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.82, ""evidence"": [""latency 339ms -> 2515ms in 14s"", ""memory at 65.4% during the degradation"", ""gc pause 184ms heap=65.4%"", ""requests_delta +26; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T08:38:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 10,
+    ""mem_start_pct"": 81.4,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 102.6,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 42,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=98.5%"",
+    ""session_store size=1872 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+42 errors=1 window=10s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.88, ""evidence"": [""memory climbed 81.4% -> 98.5% in 10s"", ""trend 102.6% per minute with requests_delta +42"", ""gc: freed 1.2 MB, heap=98.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T09:15:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 754,
+    ""latency_ms_now"": 1439,
+    ""mem_pct_now"": 59.1,
+    ""requests_delta"": 19,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1439ms path=/checkout"",
+    ""gc pause 98ms heap=59.1%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+19 errors=8 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.83, ""evidence"": [""latency 754ms -> 1439ms in 12s"", ""memory at 59.1% during the degradation"", ""gc pause 98ms heap=59.1%"", ""requests_delta +19; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T09:15:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""mem_start_pct"": 70.8,
+    ""mem_now_pct"": 84.6,
+    ""mem_trend_pct_per_min"": 69.0,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 26,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=84.6%"",
+    ""session_store size=2248 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+26 errors=1 window=12s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.93, ""evidence"": [""memory climbed 70.8% -> 84.6% in 12s"", ""trend 69.0% per minute with requests_delta +26"", ""gc: freed 1.2 MB, heap=84.6%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T09:52:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 20,
+    ""latency_ms_start"": 422,
+    ""latency_ms_now"": 2065,
+    ""mem_pct_now"": 91.1,
+    ""requests_delta"": 22,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2065ms path=/checkout"",
+    ""gc pause 92ms heap=91.1%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+22 errors=6 window=20s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.86, ""evidence"": [""latency 422ms -> 2065ms in 20s"", ""memory at 91.1% during the degradation"", ""gc pause 92ms heap=91.1%"", ""requests_delta +22; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T09:52:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 29,
+    ""mem_start_pct"": 85.6,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 26.7,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 100,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=98.5%"",
+    ""session_store size=958 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+100 errors=0 window=29s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.78, ""evidence"": [""memory climbed 85.6% -> 98.5% in 29s"", ""trend 26.7% per minute with requests_delta +100"", ""gc: freed 0.8 MB, heap=98.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T10:29:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 10,
+    ""latency_ms_start"": 1020,
+    ""latency_ms_now"": 2332,
+    ""mem_pct_now"": 63.2,
+    ""requests_delta"": 24,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2332ms path=/checkout"",
+    ""gc pause 248ms heap=63.2%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+24 errors=6 window=10s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.88, ""evidence"": [""latency 1020ms -> 2332ms in 10s"", ""memory at 63.2% during the degradation"", ""gc pause 248ms heap=63.2%"", ""requests_delta +24; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T10:29:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 28,
+    ""mem_start_pct"": 79.2,
+    ""mem_now_pct"": 98.1,
+    ""mem_trend_pct_per_min"": 40.5,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 120,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.3 MB, heap=98.1%"",
+    ""session_store size=1869 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+120 errors=0 window=28s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.85, ""evidence"": [""memory climbed 79.2% -> 98.1% in 28s"", ""trend 40.5% per minute with requests_delta +120"", ""gc: freed 0.3 MB, heap=98.1%"", ""heap limit 1024 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T11:06:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 7,
+    ""latency_ms_start"": 790,
+    ""latency_ms_now"": 3179,
+    ""mem_pct_now"": 67.8,
+    ""requests_delta"": 40,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3179ms path=/checkout"",
+    ""gc pause 390ms heap=67.8%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+40 errors=6 window=7s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.79, ""evidence"": [""latency 790ms -> 3179ms in 7s"", ""memory at 67.8% during the degradation"", ""gc pause 390ms heap=67.8%"", ""requests_delta +40; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T11:06:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""mem_start_pct"": 70.8,
+    ""mem_now_pct"": 85.8,
+    ""mem_trend_pct_per_min"": 56.2,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 68,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.7 MB, heap=85.8%"",
+    ""session_store size=1086 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+68 errors=1 window=16s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.86, ""evidence"": [""memory climbed 70.8% -> 85.8% in 16s"", ""trend 56.2% per minute with requests_delta +68"", ""gc: freed 0.7 MB, heap=85.8%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T11:43:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 487,
+    ""latency_ms_now"": 3477,
+    ""mem_pct_now"": 66.4,
+    ""requests_delta"": 52,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3477ms path=/checkout"",
+    ""gc pause 286ms heap=66.4%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+52 errors=5 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.83, ""evidence"": [""latency 487ms -> 3477ms in 17s"", ""memory at 66.4% during the degradation"", ""gc pause 286ms heap=66.4%"", ""requests_delta +52; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T11:43:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 29,
+    ""mem_start_pct"": 86.9,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 24.0,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 72,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=98.5%"",
+    ""session_store size=801 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+72 errors=2 window=29s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.79, ""evidence"": [""memory climbed 86.9% -> 98.5% in 29s"", ""trend 24.0% per minute with requests_delta +72"", ""gc: freed 0.8 MB, heap=98.5%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T12:20:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 850,
+    ""latency_ms_now"": 2719,
+    ""mem_pct_now"": 72.2,
+    ""requests_delta"": 56,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2719ms path=/checkout"",
+    ""gc pause 341ms heap=72.2%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+56 errors=3 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.87, ""evidence"": [""latency 850ms -> 2719ms in 15s"", ""memory at 72.2% during the degradation"", ""gc pause 341ms heap=72.2%"", ""requests_delta +56; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T12:20:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 29,
+    ""mem_start_pct"": 71.5,
+    ""mem_now_pct"": 87.7,
+    ""mem_trend_pct_per_min"": 33.5,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 42,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=87.7%"",
+    ""session_store size=3876 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+42 errors=0 window=29s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 71.5% -> 87.7% in 29s"", ""trend 33.5% per minute with requests_delta +42"", ""gc: freed 1.5 MB, heap=87.7%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T12:57:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""latency_ms_start"": 205,
+    ""latency_ms_now"": 1589,
+    ""mem_pct_now"": 64.1,
+    ""requests_delta"": 60,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1589ms path=/checkout"",
+    ""gc pause 313ms heap=64.1%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+60 errors=1 window=8s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.89, ""evidence"": [""latency 205ms -> 1589ms in 8s"", ""memory at 64.1% during the degradation"", ""gc pause 313ms heap=64.1%"", ""requests_delta +60; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T12:57:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 30,
+    ""mem_start_pct"": 82.5,
+    ""mem_now_pct"": 98.4,
+    ""mem_trend_pct_per_min"": 31.8,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 83,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.6 MB, heap=98.4%"",
+    ""session_store size=3954 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+83 errors=0 window=30s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.89, ""evidence"": [""memory climbed 82.5% -> 98.4% in 30s"", ""trend 31.8% per minute with requests_delta +83"", ""gc: freed 1.6 MB, heap=98.4%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T13:34:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 18,
+    ""latency_ms_start"": 892,
+    ""latency_ms_now"": 3521,
+    ""mem_pct_now"": 72.2,
+    ""requests_delta"": 71,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3521ms path=/checkout"",
+    ""gc pause 142ms heap=72.2%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+71 errors=3 window=18s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.75, ""evidence"": [""latency 892ms -> 3521ms in 18s"", ""memory at 72.2% during the degradation"", ""gc pause 142ms heap=72.2%"", ""requests_delta +71; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T13:34:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 24,
+    ""mem_start_pct"": 87.8,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 26.8,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 104,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=98.5%"",
+    ""session_store size=3044 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+104 errors=3 window=24s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.91, ""evidence"": [""memory climbed 87.8% -> 98.5% in 24s"", ""trend 26.8% per minute with requests_delta +104"", ""gc: freed 1.5 MB, heap=98.5%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T14:11:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 13,
+    ""latency_ms_start"": 445,
+    ""latency_ms_now"": 2412,
+    ""mem_pct_now"": 86.1,
+    ""requests_delta"": 35,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2412ms path=/checkout"",
+    ""gc pause 328ms heap=86.1%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+35 errors=8 window=13s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.77, ""evidence"": [""latency 445ms -> 2412ms in 13s"", ""memory at 86.1% during the degradation"", ""gc pause 328ms heap=86.1%"", ""requests_delta +35; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T14:11:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""mem_start_pct"": 74.2,
+    ""mem_now_pct"": 87.6,
+    ""mem_trend_pct_per_min"": 47.3,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 17,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.5 MB, heap=87.6%"",
+    ""session_store size=3642 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+17 errors=1 window=17s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 74.2% -> 87.6% in 17s"", ""trend 47.3% per minute with requests_delta +17"", ""gc: freed 0.5 MB, heap=87.6%"", ""heap limit 1024 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T14:48:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 518,
+    ""latency_ms_now"": 3622,
+    ""mem_pct_now"": 72.2,
+    ""requests_delta"": 7,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3622ms path=/checkout"",
+    ""gc pause 295ms heap=72.2%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+7 errors=3 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.89, ""evidence"": [""latency 518ms -> 3622ms in 12s"", ""memory at 72.2% during the degradation"", ""gc pause 295ms heap=72.2%"", ""requests_delta +7; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T14:48:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""mem_start_pct"": 85.4,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 98.2,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 0,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.6 MB, heap=98.5%"",
+    ""session_store size=2397 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+0 errors=2 window=8s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.84, ""evidence"": [""memory climbed 85.4% -> 98.5% in 8s"", ""trend 98.2% per minute with requests_delta +0"", ""gc: freed 0.6 MB, heap=98.5%"", ""heap limit 512 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T15:25:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 18,
+    ""latency_ms_start"": 797,
+    ""latency_ms_now"": 2303,
+    ""mem_pct_now"": 73.1,
+    ""requests_delta"": 34,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2303ms path=/checkout"",
+    ""gc pause 328ms heap=73.1%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+34 errors=6 window=18s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.79, ""evidence"": [""latency 797ms -> 2303ms in 18s"", ""memory at 73.1% during the degradation"", ""gc pause 328ms heap=73.1%"", ""requests_delta +34; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T15:25:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 20,
+    ""mem_start_pct"": 83.0,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 46.5,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 68,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.6 MB, heap=98.5%"",
+    ""session_store size=3224 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+68 errors=0 window=20s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 83.0% -> 98.5% in 20s"", ""trend 46.5% per minute with requests_delta +68"", ""gc: freed 1.6 MB, heap=98.5%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T16:02:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 19,
+    ""latency_ms_start"": 652,
+    ""latency_ms_now"": 2144,
+    ""mem_pct_now"": 56.9,
+    ""requests_delta"": 48,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2144ms path=/checkout"",
+    ""gc pause 188ms heap=56.9%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+48 errors=5 window=19s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.78, ""evidence"": [""latency 652ms -> 2144ms in 19s"", ""memory at 56.9% during the degradation"", ""gc pause 188ms heap=56.9%"", ""requests_delta +48; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T16:02:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 21,
+    ""mem_start_pct"": 74.5,
+    ""mem_now_pct"": 83.8,
+    ""mem_trend_pct_per_min"": 26.6,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 520,
+    ""requests_delta"": 69,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.8 MB, heap=83.8%"",
+    ""session_store size=2233 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+69 errors=0 window=21s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.86, ""evidence"": [""memory climbed 74.5% -> 83.8% in 21s"", ""trend 26.6% per minute with requests_delta +69"", ""gc: freed 1.8 MB, heap=83.8%"", ""heap limit 512 MB; latency 520ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T16:39:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 18,
+    ""latency_ms_start"": 211,
+    ""latency_ms_now"": 2412,
+    ""mem_pct_now"": 62.4,
+    ""requests_delta"": 2,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2412ms path=/checkout"",
+    ""gc pause 202ms heap=62.4%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+2 errors=2 window=18s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.81, ""evidence"": [""latency 211ms -> 2412ms in 18s"", ""memory at 62.4% during the degradation"", ""gc pause 202ms heap=62.4%"", ""requests_delta +2; errors 2 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T16:39:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""mem_start_pct"": 78.4,
+    ""mem_now_pct"": 90.5,
+    ""mem_trend_pct_per_min"": 51.9,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 77,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.4 MB, heap=90.5%"",
+    ""session_store size=1470 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+77 errors=0 window=14s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 78.4% -> 90.5% in 14s"", ""trend 51.9% per minute with requests_delta +77"", ""gc: freed 1.4 MB, heap=90.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T17:16:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 873,
+    ""latency_ms_now"": 2937,
+    ""mem_pct_now"": 69.7,
+    ""requests_delta"": 25,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2937ms path=/checkout"",
+    ""gc pause 383ms heap=69.7%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+25 errors=1 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.74, ""evidence"": [""latency 873ms -> 2937ms in 15s"", ""memory at 69.7% during the degradation"", ""gc pause 383ms heap=69.7%"", ""requests_delta +25; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T17:16:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 27,
+    ""mem_start_pct"": 84.5,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 31.1,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 5,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.0 MB, heap=98.5%"",
+    ""session_store size=3509 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+5 errors=2 window=27s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.75, ""evidence"": [""memory climbed 84.5% -> 98.5% in 27s"", ""trend 31.1% per minute with requests_delta +5"", ""gc: freed 1.0 MB, heap=98.5%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T17:53:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 6,
+    ""latency_ms_start"": 1049,
+    ""latency_ms_now"": 3120,
+    ""mem_pct_now"": 85.4,
+    ""requests_delta"": 13,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3120ms path=/checkout"",
+    ""gc pause 265ms heap=85.4%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+13 errors=6 window=6s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.85, ""evidence"": [""latency 1049ms -> 3120ms in 6s"", ""memory at 85.4% during the degradation"", ""gc pause 265ms heap=85.4%"", ""requests_delta +13; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T17:53:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 24,
+    ""mem_start_pct"": 87.4,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 27.7,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 61,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=98.5%"",
+    ""session_store size=3794 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+61 errors=3 window=24s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.8, ""evidence"": [""memory climbed 87.4% -> 98.5% in 24s"", ""trend 27.7% per minute with requests_delta +61"", ""gc: freed 0.8 MB, heap=98.5%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T18:30:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 10,
+    ""latency_ms_start"": 1082,
+    ""latency_ms_now"": 3246,
+    ""mem_pct_now"": 64.0,
+    ""requests_delta"": 59,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3246ms path=/checkout"",
+    ""gc pause 252ms heap=64.0%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+59 errors=6 window=10s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.81, ""evidence"": [""latency 1082ms -> 3246ms in 10s"", ""memory at 64.0% during the degradation"", ""gc pause 252ms heap=64.0%"", ""requests_delta +59; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T18:30:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 23,
+    ""mem_start_pct"": 73.8,
+    ""mem_now_pct"": 94.6,
+    ""mem_trend_pct_per_min"": 54.3,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 112,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.0 MB, heap=94.6%"",
+    ""session_store size=2916 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+112 errors=2 window=23s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 73.8% -> 94.6% in 23s"", ""trend 54.3% per minute with requests_delta +112"", ""gc: freed 1.0 MB, heap=94.6%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T19:07:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 13,
+    ""latency_ms_start"": 748,
+    ""latency_ms_now"": 2384,
+    ""mem_pct_now"": 80.6,
+    ""requests_delta"": 62,
+    ""errors_now"": 7,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2384ms path=/checkout"",
+    ""gc pause 88ms heap=80.6%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+62 errors=7 window=13s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.78, ""evidence"": [""latency 748ms -> 2384ms in 13s"", ""memory at 80.6% during the degradation"", ""gc pause 88ms heap=80.6%"", ""requests_delta +62; errors 7 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T19:07:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""mem_start_pct"": 75.5,
+    ""mem_now_pct"": 92.8,
+    ""mem_trend_pct_per_min"": 69.2,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 67,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=92.8%"",
+    ""session_store size=3855 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+67 errors=2 window=15s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.81, ""evidence"": [""memory climbed 75.5% -> 92.8% in 15s"", ""trend 69.2% per minute with requests_delta +67"", ""gc: freed 0.8 MB, heap=92.8%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T19:44:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 10,
+    ""latency_ms_start"": 437,
+    ""latency_ms_now"": 2344,
+    ""mem_pct_now"": 59.5,
+    ""requests_delta"": 24,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2344ms path=/checkout"",
+    ""gc pause 141ms heap=59.5%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+24 errors=5 window=10s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 437ms -> 2344ms in 10s"", ""memory at 59.5% during the degradation"", ""gc pause 141ms heap=59.5%"", ""requests_delta +24; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T19:44:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""mem_start_pct"": 83.0,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 58.1,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 36,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=98.5%"",
+    ""session_store size=2013 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+36 errors=0 window=16s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.81, ""evidence"": [""memory climbed 83.0% -> 98.5% in 16s"", ""trend 58.1% per minute with requests_delta +36"", ""gc: freed 1.5 MB, heap=98.5%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T20:21:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 726,
+    ""latency_ms_now"": 1918,
+    ""mem_pct_now"": 65.1,
+    ""requests_delta"": 6,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1918ms path=/checkout"",
+    ""gc pause 229ms heap=65.1%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+6 errors=8 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.84, ""evidence"": [""latency 726ms -> 1918ms in 17s"", ""memory at 65.1% during the degradation"", ""gc pause 229ms heap=65.1%"", ""requests_delta +6; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T20:21:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""mem_start_pct"": 80.3,
+    ""mem_now_pct"": 95.8,
+    ""mem_trend_pct_per_min"": 116.2,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 23,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.5 MB, heap=95.8%"",
+    ""session_store size=2756 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+23 errors=0 window=8s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.9, ""evidence"": [""memory climbed 80.3% -> 95.8% in 8s"", ""trend 116.2% per minute with requests_delta +23"", ""gc: freed 0.5 MB, heap=95.8%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T20:58:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 7,
+    ""latency_ms_start"": 770,
+    ""latency_ms_now"": 3978,
+    ""mem_pct_now"": 80.4,
+    ""requests_delta"": 19,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3978ms path=/checkout"",
+    ""gc pause 368ms heap=80.4%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+19 errors=2 window=7s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.74, ""evidence"": [""latency 770ms -> 3978ms in 7s"", ""memory at 80.4% during the degradation"", ""gc pause 368ms heap=80.4%"", ""requests_delta +19; errors 2 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T20:58:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 25,
+    ""mem_start_pct"": 83.8,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 35.3,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 99,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.9 MB, heap=98.5%"",
+    ""session_store size=2613 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+99 errors=3 window=25s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.9, ""evidence"": [""memory climbed 83.8% -> 98.5% in 25s"", ""trend 35.3% per minute with requests_delta +99"", ""gc: freed 0.9 MB, heap=98.5%"", ""heap limit 1024 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T21:35:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 815,
+    ""latency_ms_now"": 1646,
+    ""mem_pct_now"": 77.6,
+    ""requests_delta"": 12,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1646ms path=/checkout"",
+    ""gc pause 400ms heap=77.6%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+12 errors=3 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.77, ""evidence"": [""latency 815ms -> 1646ms in 15s"", ""memory at 77.6% during the degradation"", ""gc pause 400ms heap=77.6%"", ""requests_delta +12; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T21:35:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""mem_start_pct"": 73.1,
+    ""mem_now_pct"": 82.3,
+    ""mem_trend_pct_per_min"": 36.8,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 57,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.6 MB, heap=82.3%"",
+    ""session_store size=1748 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+57 errors=3 window=15s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 73.1% -> 82.3% in 15s"", ""trend 36.8% per minute with requests_delta +57"", ""gc: freed 0.6 MB, heap=82.3%"", ""heap limit 512 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T22:12:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 7,
+    ""latency_ms_start"": 883,
+    ""latency_ms_now"": 2356,
+    ""mem_pct_now"": 89.2,
+    ""requests_delta"": 80,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2356ms path=/checkout"",
+    ""gc pause 297ms heap=89.2%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+80 errors=3 window=7s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.82, ""evidence"": [""latency 883ms -> 2356ms in 7s"", ""memory at 89.2% during the degradation"", ""gc pause 297ms heap=89.2%"", ""requests_delta +80; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-01T22:12:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""mem_start_pct"": 84.9,
+    ""mem_now_pct"": 94.0,
+    ""mem_trend_pct_per_min"": 34.1,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 39,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=94.0%"",
+    ""session_store size=2719 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+39 errors=2 window=16s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 84.9% -> 94.0% in 16s"", ""trend 34.1% per minute with requests_delta +39"", ""gc: freed 0.8 MB, heap=94.0%"", ""heap limit 512 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-01T22:49:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""latency_ms_start"": 685,
+    ""latency_ms_now"": 3193,
+    ""mem_pct_now"": 58.0,
+    ""requests_delta"": 5,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3193ms path=/checkout"",
+    ""gc pause 245ms heap=58.0%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+5 errors=6 window=14s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.72, ""evidence"": [""latency 685ms -> 3193ms in 14s"", ""memory at 58.0% during the degradation"", ""gc pause 245ms heap=58.0%"", ""requests_delta +5; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T22:49:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 26,
+    ""mem_start_pct"": 80.6,
+    ""mem_now_pct"": 88.9,
+    ""mem_trend_pct_per_min"": 19.2,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 34,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.4 MB, heap=88.9%"",
+    ""session_store size=1517 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+34 errors=0 window=26s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.84, ""evidence"": [""memory climbed 80.6% -> 88.9% in 26s"", ""trend 19.2% per minute with requests_delta +34"", ""gc: freed 1.4 MB, heap=88.9%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-01T23:26:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""latency_ms_start"": 779,
+    ""latency_ms_now"": 3185,
+    ""mem_pct_now"": 78.5,
+    ""requests_delta"": 62,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3185ms path=/checkout"",
+    ""gc pause 320ms heap=78.5%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+62 errors=1 window=8s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.8, ""evidence"": [""latency 779ms -> 3185ms in 8s"", ""memory at 78.5% during the degradation"", ""gc pause 320ms heap=78.5%"", ""requests_delta +62; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-01T23:26:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""mem_start_pct"": 85.4,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 71.5,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 36,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=98.5%"",
+    ""session_store size=3053 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+36 errors=3 window=11s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.83, ""evidence"": [""memory climbed 85.4% -> 98.5% in 11s"", ""trend 71.5% per minute with requests_delta +36"", ""gc: freed 1.5 MB, heap=98.5%"", ""heap limit 1024 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T00:03:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""latency_ms_start"": 298,
+    ""latency_ms_now"": 3055,
+    ""mem_pct_now"": 87.0,
+    ""requests_delta"": 0,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3055ms path=/checkout"",
+    ""gc pause 316ms heap=87.0%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+0 errors=8 window=11s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.73, ""evidence"": [""latency 298ms -> 3055ms in 11s"", ""memory at 87.0% during the degradation"", ""gc pause 316ms heap=87.0%"", ""requests_delta +0; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T00:03:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 27,
+    ""mem_start_pct"": 83.6,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 33.1,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 34,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.7 MB, heap=98.5%"",
+    ""session_store size=2594 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+34 errors=1 window=27s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 83.6% -> 98.5% in 27s"", ""trend 33.1% per minute with requests_delta +34"", ""gc: freed 1.7 MB, heap=98.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-02T00:40:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 18,
+    ""latency_ms_start"": 425,
+    ""latency_ms_now"": 2048,
+    ""mem_pct_now"": 66.5,
+    ""requests_delta"": 1,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2048ms path=/checkout"",
+    ""gc pause 288ms heap=66.5%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+1 errors=8 window=18s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 425ms -> 2048ms in 18s"", ""memory at 66.5% during the degradation"", ""gc pause 288ms heap=66.5%"", ""requests_delta +1; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T00:40:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""mem_start_pct"": 81.7,
+    ""mem_now_pct"": 92.2,
+    ""mem_trend_pct_per_min"": 57.3,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 65,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.8 MB, heap=92.2%"",
+    ""session_store size=2776 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+65 errors=2 window=11s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.79, ""evidence"": [""memory climbed 81.7% -> 92.2% in 11s"", ""trend 57.3% per minute with requests_delta +65"", ""gc: freed 0.8 MB, heap=92.2%"", ""heap limit 1024 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T01:17:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 375,
+    ""latency_ms_now"": 3855,
+    ""mem_pct_now"": 73.8,
+    ""requests_delta"": 17,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3855ms path=/checkout"",
+    ""gc pause 221ms heap=73.8%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+17 errors=1 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.78, ""evidence"": [""latency 375ms -> 3855ms in 12s"", ""memory at 73.8% during the degradation"", ""gc pause 221ms heap=73.8%"", ""requests_delta +17; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T01:17:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""mem_start_pct"": 75.1,
+    ""mem_now_pct"": 87.9,
+    ""mem_trend_pct_per_min"": 96.0,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 84,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.6 MB, heap=87.9%"",
+    ""session_store size=2629 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+84 errors=3 window=8s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.81, ""evidence"": [""memory climbed 75.1% -> 87.9% in 8s"", ""trend 96.0% per minute with requests_delta +84"", ""gc: freed 1.6 MB, heap=87.9%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-02T01:54:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 646,
+    ""latency_ms_now"": 2718,
+    ""mem_pct_now"": 87.2,
+    ""requests_delta"": 30,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2718ms path=/checkout"",
+    ""gc pause 199ms heap=87.2%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+30 errors=6 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.73, ""evidence"": [""latency 646ms -> 2718ms in 12s"", ""memory at 87.2% during the degradation"", ""gc pause 199ms heap=87.2%"", ""requests_delta +30; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T01:54:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 30,
+    ""mem_start_pct"": 86.4,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 24.2,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 105,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.9 MB, heap=98.5%"",
+    ""session_store size=951 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+105 errors=1 window=30s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.84, ""evidence"": [""memory climbed 86.4% -> 98.5% in 30s"", ""trend 24.2% per minute with requests_delta +105"", ""gc: freed 0.9 MB, heap=98.5%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T02:31:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 19,
+    ""latency_ms_start"": 282,
+    ""latency_ms_now"": 3203,
+    ""mem_pct_now"": 58.7,
+    ""requests_delta"": 58,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3203ms path=/checkout"",
+    ""gc pause 153ms heap=58.7%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+58 errors=0 window=19s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.89, ""evidence"": [""latency 282ms -> 3203ms in 19s"", ""memory at 58.7% during the degradation"", ""gc pause 153ms heap=58.7%"", ""requests_delta +58; errors 0 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T02:31:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 23,
+    ""mem_start_pct"": 84.1,
+    ""mem_now_pct"": 96.3,
+    ""mem_trend_pct_per_min"": 31.8,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 520,
+    ""requests_delta"": 50,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=96.3%"",
+    ""session_store size=3562 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+50 errors=0 window=23s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.92, ""evidence"": [""memory climbed 84.1% -> 96.3% in 23s"", ""trend 31.8% per minute with requests_delta +50"", ""gc: freed 1.5 MB, heap=96.3%"", ""heap limit 1024 MB; latency 520ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-02T03:08:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 20,
+    ""latency_ms_start"": 957,
+    ""latency_ms_now"": 3398,
+    ""mem_pct_now"": 87.3,
+    ""requests_delta"": 4,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3398ms path=/checkout"",
+    ""gc pause 200ms heap=87.3%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+4 errors=1 window=20s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.91, ""evidence"": [""latency 957ms -> 3398ms in 20s"", ""memory at 87.3% during the degradation"", ""gc pause 200ms heap=87.3%"", ""requests_delta +4; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T03:08:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 21,
+    ""mem_start_pct"": 87.6,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 31.1,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 12,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.4 MB, heap=98.5%"",
+    ""session_store size=2026 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+12 errors=3 window=21s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.75, ""evidence"": [""memory climbed 87.6% -> 98.5% in 21s"", ""trend 31.1% per minute with requests_delta +12"", ""gc: freed 0.4 MB, heap=98.5%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T03:45:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 11,
+    ""latency_ms_start"": 563,
+    ""latency_ms_now"": 3164,
+    ""mem_pct_now"": 60.4,
+    ""requests_delta"": 67,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3164ms path=/checkout"",
+    ""gc pause 369ms heap=60.4%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+67 errors=6 window=11s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.75, ""evidence"": [""latency 563ms -> 3164ms in 11s"", ""memory at 60.4% during the degradation"", ""gc pause 369ms heap=60.4%"", ""requests_delta +67; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-02T03:45:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 20,
+    ""mem_start_pct"": 81.2,
+    ""mem_now_pct"": 93.1,
+    ""mem_trend_pct_per_min"": 35.7,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 29,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=93.1%"",
+    ""session_store size=2682 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+29 errors=3 window=20s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 81.2% -> 93.1% in 20s"", ""trend 35.7% per minute with requests_delta +29"", ""gc: freed 1.2 MB, heap=93.1%"", ""heap limit 1024 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T04:22:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""latency_ms_start"": 739,
+    ""latency_ms_now"": 2047,
+    ""mem_pct_now"": 57.7,
+    ""requests_delta"": 44,
+    ""errors_now"": 4,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2047ms path=/checkout"",
+    ""gc pause 407ms heap=57.7%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+44 errors=4 window=16s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.85, ""evidence"": [""latency 739ms -> 2047ms in 16s"", ""memory at 57.7% during the degradation"", ""gc pause 407ms heap=57.7%"", ""requests_delta +44; errors 4 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T04:22:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 14,
+    ""mem_start_pct"": 88.0,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 45.0,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 48,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.1 MB, heap=98.5%"",
+    ""session_store size=3664 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+48 errors=2 window=14s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.74, ""evidence"": [""memory climbed 88.0% -> 98.5% in 14s"", ""trend 45.0% per minute with requests_delta +48"", ""gc: freed 1.1 MB, heap=98.5%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T04:59:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 10,
+    ""latency_ms_start"": 188,
+    ""latency_ms_now"": 3718,
+    ""mem_pct_now"": 87.0,
+    ""requests_delta"": 6,
+    ""errors_now"": 7,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3718ms path=/checkout"",
+    ""gc pause 226ms heap=87.0%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+6 errors=7 window=10s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.84, ""evidence"": [""latency 188ms -> 3718ms in 10s"", ""memory at 87.0% during the degradation"", ""gc pause 226ms heap=87.0%"", ""requests_delta +6; errors 7 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T04:59:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 28,
+    ""mem_start_pct"": 73.4,
+    ""mem_now_pct"": 85.4,
+    ""mem_trend_pct_per_min"": 25.7,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 84,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=85.4%"",
+    ""session_store size=3370 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+84 errors=1 window=28s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.8, ""evidence"": [""memory climbed 73.4% -> 85.4% in 28s"", ""trend 25.7% per minute with requests_delta +84"", ""gc: freed 1.2 MB, heap=85.4%"", ""heap limit 1024 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T05:36:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 553,
+    ""latency_ms_now"": 1938,
+    ""mem_pct_now"": 58.3,
+    ""requests_delta"": 37,
+    ""errors_now"": 5,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1938ms path=/checkout"",
+    ""gc pause 292ms heap=58.3%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+37 errors=5 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.76, ""evidence"": [""latency 553ms -> 1938ms in 15s"", ""memory at 58.3% during the degradation"", ""gc pause 292ms heap=58.3%"", ""requests_delta +37; errors 5 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T05:36:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 24,
+    ""mem_start_pct"": 79.0,
+    ""mem_now_pct"": 91.4,
+    ""mem_trend_pct_per_min"": 31.0,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 116,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.7 MB, heap=91.4%"",
+    ""session_store size=2008 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+116 errors=3 window=24s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.89, ""evidence"": [""memory climbed 79.0% -> 91.4% in 24s"", ""trend 31.0% per minute with requests_delta +116"", ""gc: freed 1.7 MB, heap=91.4%"", ""heap limit 512 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T06:13:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""latency_ms_start"": 952,
+    ""latency_ms_now"": 2324,
+    ""mem_pct_now"": 86.8,
+    ""requests_delta"": 50,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2324ms path=/checkout"",
+    ""gc pause 267ms heap=86.8%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+50 errors=8 window=8s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.87, ""evidence"": [""latency 952ms -> 2324ms in 8s"", ""memory at 86.8% during the degradation"", ""gc pause 267ms heap=86.8%"", ""requests_delta +50; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T06:13:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 25,
+    ""mem_start_pct"": 72.2,
+    ""mem_now_pct"": 86.1,
+    ""mem_trend_pct_per_min"": 33.4,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 520,
+    ""requests_delta"": 33,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.5 MB, heap=86.1%"",
+    ""session_store size=2321 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+33 errors=3 window=25s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.87, ""evidence"": [""memory climbed 72.2% -> 86.1% in 25s"", ""trend 33.4% per minute with requests_delta +33"", ""gc: freed 1.5 MB, heap=86.1%"", ""heap limit 1024 MB; latency 520ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T06:50:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 15,
+    ""latency_ms_start"": 1085,
+    ""latency_ms_now"": 3699,
+    ""mem_pct_now"": 67.1,
+    ""requests_delta"": 78,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3699ms path=/checkout"",
+    ""gc pause 411ms heap=67.1%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+78 errors=3 window=15s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.84, ""evidence"": [""latency 1085ms -> 3699ms in 15s"", ""memory at 67.1% during the degradation"", ""gc pause 411ms heap=67.1%"", ""requests_delta +78; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-02T06:50:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""mem_start_pct"": 81.7,
+    ""mem_now_pct"": 91.6,
+    ""mem_trend_pct_per_min"": 34.9,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 38,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.3 MB, heap=91.6%"",
+    ""session_store size=1761 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+38 errors=3 window=17s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.81, ""evidence"": [""memory climbed 81.7% -> 91.6% in 17s"", ""trend 34.9% per minute with requests_delta +38"", ""gc: freed 0.3 MB, heap=91.6%"", ""heap limit 512 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_scale""}",memory_exhaustion,recovered_after_scale,ShopEasy,2026-10-02T07:27:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 893,
+    ""latency_ms_now"": 3612,
+    ""mem_pct_now"": 70.5,
+    ""requests_delta"": 19,
+    ""errors_now"": 6,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3612ms path=/checkout"",
+    ""gc pause 415ms heap=70.5%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+19 errors=6 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.88, ""evidence"": [""latency 893ms -> 3612ms in 17s"", ""memory at 70.5% during the degradation"", ""gc pause 415ms heap=70.5%"", ""requests_delta +19; errors 6 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T07:27:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""mem_start_pct"": 70.6,
+    ""mem_now_pct"": 84.5,
+    ""mem_trend_pct_per_min"": 52.1,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 30,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.3 MB, heap=84.5%"",
+    ""session_store size=3608 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+30 errors=2 window=16s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.84, ""evidence"": [""memory climbed 70.6% -> 84.5% in 16s"", ""trend 52.1% per minute with requests_delta +30"", ""gc: freed 0.3 MB, heap=84.5%"", ""heap limit 512 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T08:04:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 6,
+    ""latency_ms_start"": 587,
+    ""latency_ms_now"": 2530,
+    ""mem_pct_now"": 62.0,
+    ""requests_delta"": 15,
+    ""errors_now"": 7,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2530ms path=/checkout"",
+    ""gc pause 126ms heap=62.0%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+15 errors=7 window=6s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.84, ""evidence"": [""latency 587ms -> 2530ms in 6s"", ""memory at 62.0% during the degradation"", ""gc pause 126ms heap=62.0%"", ""requests_delta +15; errors 7 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T08:04:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 9,
+    ""mem_start_pct"": 84.2,
+    ""mem_now_pct"": 96.1,
+    ""mem_trend_pct_per_min"": 79.3,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 780,
+    ""requests_delta"": 72,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.2 MB, heap=96.1%"",
+    ""session_store size=3934 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+72 errors=1 window=9s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.85, ""evidence"": [""memory climbed 84.2% -> 96.1% in 9s"", ""trend 79.3% per minute with requests_delta +72"", ""gc: freed 0.2 MB, heap=96.1%"", ""heap limit 512 MB; latency 780ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T08:41:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 18,
+    ""latency_ms_start"": 331,
+    ""latency_ms_now"": 3841,
+    ""mem_pct_now"": 55.1,
+    ""requests_delta"": 18,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3841ms path=/checkout"",
+    ""gc pause 356ms heap=55.1%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+18 errors=2 window=18s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.87, ""evidence"": [""latency 331ms -> 3841ms in 18s"", ""memory at 55.1% during the degradation"", ""gc pause 356ms heap=55.1%"", ""requests_delta +18; errors 2 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-02T08:41:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""mem_start_pct"": 72.4,
+    ""mem_now_pct"": 86.1,
+    ""mem_trend_pct_per_min"": 102.7,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 41,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.4 MB, heap=86.1%"",
+    ""session_store size=1014 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+41 errors=0 window=8s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an unbounded per-session cache retaining response buffers after the client disconnects. The process will hit its limit and fail if not restarted."", ""confidence"": 0.88, ""evidence"": [""memory climbed 72.4% -> 86.1% in 8s"", ""trend 102.7% per minute with requests_delta +41"", ""gc: freed 0.4 MB, heap=86.1%"", ""heap limit 512 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T09:18:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 17,
+    ""latency_ms_start"": 245,
+    ""latency_ms_now"": 3350,
+    ""mem_pct_now"": 71.6,
+    ""requests_delta"": 46,
+    ""errors_now"": 8,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3350ms path=/checkout"",
+    ""gc pause 383ms heap=71.6%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+46 errors=8 window=17s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with thread-pool saturation while garbage collection pauses grow with heap pressure. The service spends time on internal state instead of serving requests."", ""confidence"": 0.81, ""evidence"": [""latency 245ms -> 3350ms in 17s"", ""memory at 71.6% during the degradation"", ""gc pause 383ms heap=71.6%"", ""requests_delta +46; errors 8 across the window""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-02T09:18:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 9,
+    ""mem_start_pct"": 83.1,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 102.7,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 340,
+    ""requests_delta"": 38,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 1.2 MB, heap=98.5%"",
+    ""session_store size=927 ttl=3600s"",
+    ""WARN response cache hit ratio dropped to 0.41"",
+    ""INFO requests_delta=+38 errors=3 window=9s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a request-scoped image thumbnail cache that is never evicted. The process will hit its limit and fail if not restarted."", ""confidence"": 0.93, ""evidence"": [""memory climbed 83.1% -> 98.5% in 9s"", ""trend 102.7% per minute with requests_delta +38"", ""gc: freed 1.2 MB, heap=98.5%"", ""heap limit 1024 MB; latency 340ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T09:55:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""latency_ms_start"": 290,
+    ""latency_ms_now"": 3408,
+    ""mem_pct_now"": 81.4,
+    ""requests_delta"": 56,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 3408ms path=/checkout"",
+    ""gc pause 121ms heap=81.4%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+56 errors=1 window=16s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with lock contention in the session store under concurrent reads. The service spends time on internal state instead of serving requests."", ""confidence"": 0.84, ""evidence"": [""latency 290ms -> 3408ms in 16s"", ""memory at 81.4% during the degradation"", ""gc pause 121ms heap=81.4%"", ""requests_delta +56; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Scale the instance if latency returns after restart."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T09:55:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 16,
+    ""mem_start_pct"": 81.2,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 64.9,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 96,
+    ""requests_delta"": 48,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.9 MB, heap=98.5%"",
+    ""session_store size=3279 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+48 errors=2 window=16s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with an event-listener registry that keeps every closed websocket's handler alive. The process will hit its limit and fail if not restarted."", ""confidence"": 0.76, ""evidence"": [""memory climbed 81.2% -> 98.5% in 16s"", ""trend 64.9% per minute with requests_delta +48"", ""gc: freed 0.9 MB, heap=98.5%"", ""heap limit 1024 MB; latency 96ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Scale out one instance while the leak is instrumented and fixed."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T10:32:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 19,
+    ""latency_ms_start"": 850,
+    ""latency_ms_now"": 4066,
+    ""mem_pct_now"": 87.5,
+    ""requests_delta"": 70,
+    ""errors_now"": 3,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 4066ms path=/checkout"",
+    ""gc pause 300ms heap=87.5%"",
+    ""INFO cache miss decoded image on request thread"",
+    ""INFO requests_delta=+70 errors=3 window=19s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with synchronous log flushing on the request path once the heap crosses 80%. The service spends time on internal state instead of serving requests."", ""confidence"": 0.89, ""evidence"": [""latency 850ms -> 4066ms in 19s"", ""memory at 87.5% during the degradation"", ""gc pause 300ms heap=87.5%"", ""requests_delta +70; errors 3 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T10:32:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 22,
+    ""mem_start_pct"": 77.2,
+    ""mem_now_pct"": 96.9,
+    ""mem_trend_pct_per_min"": 53.7,
+    ""mem_limit_mb"": 512,
+    ""latency_ms_now"": 180,
+    ""requests_delta"": 40,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.7 MB, heap=96.9%"",
+    ""session_store size=1425 ttl=3600s"",
+    ""WARN thumbnail cache entries=18240 limit=none"",
+    ""INFO requests_delta=+40 errors=2 window=22s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a metrics buffer that appends one sample per request without a retention cap. The process will hit its limit and fail if not restarted."", ""confidence"": 0.75, ""evidence"": [""memory climbed 77.2% -> 96.9% in 22s"", ""trend 53.7% per minute with requests_delta +40"", ""gc: freed 0.7 MB, heap=96.9%"", ""heap limit 512 MB; latency 180ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Raise the instance memory limit and cap the cache if the leak returns."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T11:09:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 12,
+    ""latency_ms_start"": 278,
+    ""latency_ms_now"": 2926,
+    ""mem_pct_now"": 85.0,
+    ""requests_delta"": 71,
+    ""errors_now"": 0,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2926ms path=/checkout"",
+    ""gc pause 380ms heap=85.0%"",
+    ""WARN upstream payment retry=2 elapsed=1180ms"",
+    ""INFO requests_delta=+71 errors=0 window=12s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with allocator contention caused by repeated large-object allocations. The service spends time on internal state instead of serving requests."", ""confidence"": 0.85, ""evidence"": [""latency 278ms -> 2926ms in 12s"", ""memory at 85.0% during the degradation"", ""gc pause 380ms heap=85.0%"", ""requests_delta +71; errors 0 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Restart, then move image decode and log flush off the request path."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T11:09:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 29,
+    ""mem_start_pct"": 86.9,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 24.0,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 0,
+    ""requests_delta"": 36,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.7 MB, heap=98.5%"",
+    ""session_store size=3167 ttl=3600s"",
+    ""WARN eviction queue empty while heap grows"",
+    ""INFO requests_delta=+36 errors=2 window=29s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with session objects retained in a module-level dictionary after logout. The process will hit its limit and fail if not restarted."", ""confidence"": 0.77, ""evidence"": [""memory climbed 86.9% -> 98.5% in 29s"", ""trend 24.0% per minute with requests_delta +36"", ""gc: freed 0.7 MB, heap=98.5%"", ""heap limit 1024 MB; latency 0ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T11:46:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 19,
+    ""latency_ms_start"": 290,
+    ""latency_ms_now"": 2834,
+    ""mem_pct_now"": 86.3,
+    ""requests_delta"": 47,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 2834ms path=/checkout"",
+    ""gc pause 222ms heap=86.3%"",
+    ""WARN session lock wait 640ms"",
+    ""INFO requests_delta=+47 errors=1 window=19s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with upstream timeout retries queued behind a full worker pool. The service spends time on internal state instead of serving requests."", ""confidence"": 0.87, ""evidence"": [""latency 290ms -> 2834ms in 19s"", ""memory at 86.3% during the degradation"", ""gc pause 222ms heap=86.3%"", ""requests_delta +47; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_scale""}",latency_degradation,recovered_after_scale,ShopEasy,2026-10-02T11:46:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""memory_exhaustion"",
+  ""metrics_evidence"": {
+    ""window_s"": 27,
+    ""mem_start_pct"": 82.1,
+    ""mem_now_pct"": 98.5,
+    ""mem_trend_pct_per_min"": 36.4,
+    ""mem_limit_mb"": 1024,
+    ""latency_ms_now"": 520,
+    ""requests_delta"": 106,
+    ""errors_now"": 2,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""gc: freed 0.1 MB, heap=98.5%"",
+    ""session_store size=1919 ttl=3600s"",
+    ""INFO requests served from warm workers"",
+    ""INFO requests_delta=+106 errors=2 window=27s""
+  ]
+}","{""root_cause"": ""Memory rises steadily with no matching traffic increase, consistent with a background exporter holding references to every completed job payload. The process will hit its limit and fail if not restarted."", ""confidence"": 0.92, ""evidence"": [""memory climbed 82.1% -> 98.5% in 27s"", ""trend 36.4% per minute with requests_delta +106"", ""gc: freed 0.1 MB, heap=98.5%"", ""heap limit 1024 MB; latency 520ms at current heap""], ""action"": ""restart_service"", ""risk"": ""medium"", ""reason"": ""A restart clears the retained heap and returns the process to a clean state; the flat request count rules out traffic as the driver."", ""alternative"": ""Restart, then add an eviction cap to the cache named in the logs."", ""outcome"": ""recovered_after_restart""}",memory_exhaustion,recovered_after_restart,ShopEasy,2026-10-02T12:23:00+00:00
+"{
+  ""service"": ""ShopEasy"",
+  ""incident_type"": ""latency_degradation"",
+  ""metrics_evidence"": {
+    ""window_s"": 8,
+    ""latency_ms_start"": 1070,
+    ""latency_ms_now"": 1986,
+    ""mem_pct_now"": 76.0,
+    ""requests_delta"": 51,
+    ""errors_now"": 1,
+    ""samples"": 4
+  },
+  ""recent_logs"": [
+    ""WARN request took 1986ms path=/checkout"",
+    ""gc pause 152ms heap=76.0%"",
+    ""WARN worker pool active=32 idle=0 queue=17"",
+    ""INFO requests_delta=+51 errors=1 window=8s""
+  ]
+}","{""root_cause"": ""Response latency degrades across consecutive samples while memory pressure is elevated, consistent with image decoding running on the request thread during cache misses. The service spends time on internal state instead of serving requests."", ""confidence"": 0.74, ""evidence"": [""latency 1070ms -> 1986ms in 8s"", ""memory at 76.0% during the degradation"", ""gc pause 152ms heap=76.0%"", ""requests_delta +51; errors 1 across the window""], ""action"": ""restart_service"", ""risk"": ""low"", ""reason"": ""Restarting clears the exhausted heap and stuck workers; the low request delta shows the slowdown is not explained by incoming load."", ""alternative"": ""Drain and recycle workers if the queue rebuilds immediately."", ""outcome"": ""recovered_after_restart""}",latency_degradation,recovered_after_restart,ShopEasy,2026-10-02T12:23:00+00:00

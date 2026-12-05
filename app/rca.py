@@ -1,11 +1,14 @@
-"""Root cause analysis: LLM when a key is present, deterministic fallback when not.
+"""Root cause analysis: Adaption memory first, then any OpenAI-compatible LLM,
+then a deterministic fallback.
 
-The LLM is constrained to strict JSON so the dashboard never parses prose.
-The fallback exists so the demo never dies because a key expired.
+The Adaption lane grounds the diagnosis in Sentinel's adapted incident dataset
+via file_search. The LLM lane is the same strict-JSON call the project already
+had. The fallback exists so the demo never dies because a key expired.
 """
 import asyncio
 import json
 
+from . import adaption_memory
 from .config import settings
 
 SYSTEM = (
@@ -21,14 +24,39 @@ SYSTEM = (
 
 
 async def analyze(incident_type: str, evidence: dict, log_lines: list[str]) -> dict:
+    errors: list[str] = []
+
+    # Lane 1 — Adaption Responses API with file_search over the adapted
+    # incident dataset. This is the hackathon's meaningful-use lane.
+    if adaption_memory.available():
+        try:
+            result = await asyncio.wait_for(
+                asyncio.to_thread(adaption_memory.diagnose, incident_type, evidence, log_lines),
+                timeout=settings.adaption_timeout_s,
+            )
+            out = _normalize(result["data"], incident_type, evidence)
+            out["source"] = result.get("source", "adaption_file_search")
+            out["memory"] = result.get("memory")
+            return out
+        except Exception as e:
+            errors.append(f"adaption: {type(e).__name__}: {e}")
+
+    # Lane 2 — any OpenAI-compatible provider, including Adaption's own
+    # chat-completions endpoint when OPENAI_BASE_URL points there.
     if settings.openai_api_key:
         try:
-            return await asyncio.to_thread(_call_llm, incident_type, evidence, log_lines)
-        except Exception as e:
-            out = _fallback(incident_type, evidence)
-            out["ai_error"] = str(e)
+            out = await asyncio.to_thread(_call_llm, incident_type, evidence, log_lines)
+            if errors:
+                out["ai_error"] = "; ".join(errors)
             return out
-    return _fallback(incident_type, evidence)
+        except Exception as e:
+            errors.append(f"llm: {type(e).__name__}: {e}")
+
+    # Lane 3 — deterministic, so the demo always renders a diagnosis.
+    out = _fallback(incident_type, evidence)
+    if errors:
+        out["ai_error"] = "; ".join(errors)
+    return out
 
 
 def _parse_json(text: str) -> dict:

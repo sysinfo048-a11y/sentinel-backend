@@ -201,6 +201,7 @@ class DashboardSnapshot(BaseModel):
     knowledgeBase: list[KnowledgeEntry]
     auditTrail: list[AuditRecord]
     settings: SystemSettings
+    victimUrl: str = ""
 
 
 class SimulateFailureRequest(BaseModel):

@@ -3,3 +3,4 @@ uvicorn[standard]
 httpx
 python-dotenv
 openai
+adaption>=0.16.0

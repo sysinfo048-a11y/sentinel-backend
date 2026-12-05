@@ -575,4 +575,5 @@ def snapshot() -> DashboardSnapshot:
         knowledgeBase=_knowledge(),
         auditTrail=_audit(),
         settings=_settings(),
+        victimUrl=settings.victim_url,
     )

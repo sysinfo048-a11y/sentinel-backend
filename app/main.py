@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from . import db, detector, executor, rca, verifier, victim_client
+from . import adaption_memory, db, detector, executor, rca, verifier, victim_client
 from .config import settings
 
 SERVICE_ID = "sentinel-victim"
@@ -49,11 +49,16 @@ async def collector() -> None:
                             "alternative": result["alternative"],
                             "evidence": result["evidence"],
                             "source": result.get("source", "llm"),
+                            "memory": result.get("memory"),
                         },
                     )
+                    detail = f"source={result.get('source')} confidence={result['confidence']}"
+                    memory = result.get("memory") or {}
+                    if memory:
+                        detail += f" memory_hits={memory.get('citations', 0)}"
                     db.append_action(
                         inc["id"],
-                        {"ts": time.time(), "step": "diagnose", "detail": f"source={result.get('source')} confidence={result['confidence']}"},
+                        {"ts": time.time(), "step": "diagnose", "detail": detail},
                     )
         except Exception as e:
             db.set_meta("last_error", str(e))
@@ -84,6 +89,17 @@ async def run_incident(iid: str) -> None:
         {"ts": time.time(), "step": "verify", "detail": "recovered" if v["recovered"] else "recovery not confirmed"},
     )
     db.update_incident(iid, status="recovered" if v["recovered"] else "failed", verification=v)
+
+    # Close the Adaption loop: every resolved incident becomes a memory row.
+    # No network call here; the next sync uploads the grown corpus.
+    try:
+        stored = adaption_memory.remember(db.get_incident(iid))
+        db.append_action(
+            iid,
+            {"ts": time.time(), "step": "memory", "detail": f"incident added to Adaption corpus ({stored.get('rows', 0)} rows)"},
+        )
+    except Exception as e:
+        db.append_action(iid, {"ts": time.time(), "step": "memory", "detail": f"not stored: {e}"})
 
 
 def service_view() -> dict:
@@ -173,6 +189,7 @@ def health():
         "action_mode": settings.action_mode,
         "last_poll": db.get_meta("last_poll"),
         "last_error": db.get_meta("last_error"),
+        "adaption": adaption_memory.status(),
     }
 
 
@@ -240,9 +257,14 @@ async def investigate(iid: str):
             "alternative": result["alternative"],
             "evidence": result["evidence"],
             "source": result.get("source", "llm"),
+            "memory": result.get("memory"),
         },
     )
-    db.append_action(iid, {"ts": time.time(), "step": "investigate", "detail": f"source={result.get('source')}"})
+    detail = f"source={result.get('source')}"
+    memory = result.get("memory") or {}
+    if memory:
+        detail += f" memory_hits={memory.get('citations', 0)}"
+    db.append_action(iid, {"ts": time.time(), "step": "investigate", "detail": detail})
     return db.get_incident(iid)
 
 
@@ -276,6 +298,21 @@ def reject(iid: str):
 @app.get("/api/stats")
 def stats():
     return stats_view()
+
+
+@app.get("/api/memory")
+async def memory():
+    """Adaption memory state, for the dashboard and the demo judge view."""
+    state = adaption_memory.status()
+    if adaption_memory.available():
+        try:
+            state["remote"] = await asyncio.wait_for(
+                asyncio.to_thread(adaption_memory.remote_status),
+                timeout=8,
+            )
+        except Exception as e:
+            state["remote"] = {"error": f"{type(e).__name__}: {e}"}
+    return state
 
 
 @app.post("/api/demo/inject")
