@@ -31,10 +31,12 @@ from models import (
 from runtime import runtime
 
 REGIONS = {
-    "SG": ("Singapore", "🇸🇬"),
-    "US": ("North America", "🇺🇸"),
-    "EU": ("Europe", "🇪🇺"),
-    "JP": ("Tokyo", "🇯🇵"),
+    # unicode escapes, not literal glyphs: source stays ASCII and renders correctly
+    # on every host regardless of the file's encoding.
+    "SG": ("Singapore", "\U0001F1F8\U0001F1EC"),
+    "US": ("North America", "\U0001F1FA\U0001F1F8"),
+    "EU": ("Europe", "\U0001F1EA\U0001F1FA"),
+    "JP": ("Tokyo", "\U0001F1EF\U0001F1F5"),
 }
 
 STATUS_MAP = {
