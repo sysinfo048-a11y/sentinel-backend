@@ -10,7 +10,7 @@ load_dotenv()
 class Settings:
     # monitored service
     victim_url: str = os.getenv("VICTIM_URL", "http://localhost:8080")
-    victim_admin_token: str = os.getenv("VICTIM_ADMIN_TOKEN", "demo-token")
+    victim_admin_token: str = (os.getenv("VICTIM_ADMIN_TOKEN") or "").strip() or "demo-token"
     service_id: str = os.getenv("SERVICE_ID", "shopeasy-victim")
     service_name: str = os.getenv("SERVICE_NAME", "ShopEasy")
     service_region: str = os.getenv("SERVICE_REGION", "US West (Oregon)")

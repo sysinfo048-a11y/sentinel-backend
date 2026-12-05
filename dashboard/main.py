@@ -347,19 +347,32 @@ def public_site() -> HTMLResponse:
 
 
 # --------------------------------------------------------------------------- #
-# SPA (single-origin production build)
+# console (single-origin: dark operations UI served from static_ui/)
 # --------------------------------------------------------------------------- #
+UI_FILE = Path(__file__).resolve().parent / "static_ui" / "index.html"
+
 if DIST.exists():
     if (DIST / "assets").exists():
         app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
-    @app.get("/")
-    def index():
-        return FileResponse(DIST / "index.html")
 
-    @app.get("/{path:path}")
-    def spa(path: str):
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return HTMLResponse(UI_FILE.read_text(encoding="utf-8"))
+
+
+@app.get("/classic")
+def classic():
+    """The previous React console, kept reachable for comparison."""
+    if DIST.exists():
+        return FileResponse(DIST / "index.html")
+    return HTMLResponse(UI_FILE.read_text(encoding="utf-8"))
+
+
+@app.get("/{path:path}")
+def spa(path: str):
+    if DIST.exists():
         candidate = DIST / path
         if candidate.is_file():
             return FileResponse(candidate)
-        return FileResponse(DIST / "index.html")
+    return HTMLResponse(UI_FILE.read_text(encoding="utf-8"))
