@@ -15,9 +15,9 @@ class Settings:
     service_name: str = os.getenv("SERVICE_NAME", "ShopEasy")
     service_region: str = os.getenv("SERVICE_REGION", "US West (Oregon)")
     service_region_code: str = os.getenv("SERVICE_REGION_CODE", "US")
-    service_flag: str = os.getenv("SERVICE_FLAG", "🇺🇸")
+    service_flag: str = os.getenv("SERVICE_FLAG", "US")
     service_version: str = os.getenv("SERVICE_VERSION", "v1.4.0")
-    service_role: str = os.getenv("SERVICE_ROLE", "Storefront · FastAPI")
+    service_role: str = os.getenv("SERVICE_ROLE", "Storefront - FastAPI")
 
     # storage + loop
     db_path: str = os.getenv("DB_PATH", "sentinel.db")
