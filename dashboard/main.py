@@ -16,16 +16,21 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import ask
 import collector
 import db
 import lifecycle
+import rca
+import report
 import ui_adapter
 import victim_client
 from config import settings
 from models import (
+    AskAnswer,
+    AskRequest,
     CreateServerRequest,
     DashboardSnapshot,
     Incident,
@@ -223,6 +228,51 @@ def reject(iid: str) -> Incident:
     db.update_incident(iid, status="rejected")
     db.append_action(iid, {"ts": time.time(), "step": "reject", "detail": "operator rejected the recommendation"})
     return ui_adapter._incident(db.get_incident(iid) or inc)
+
+
+@app.post("/api/incidents/{iid}/ask", response_model=AskAnswer)
+async def ask_incident(iid: str, req: AskRequest) -> AskAnswer:
+    """Answer a question using only this incident's stored evidence."""
+    inc = _incident_or_404(iid)
+    out = await ask.ask_async(inc, req.question.strip())
+    return AskAnswer(
+        answer=str(out["answer"]),
+        model=str(out["model"]),
+        source=out["source"],
+        citations=[str(c) for c in out.get("citations", [])],
+    )
+
+
+@app.get("/api/incidents/{iid}/report")
+def incident_report(iid: str) -> HTMLResponse:
+    """Downloadable postmortem: one file, no network needed to open it."""
+    inc = _incident_or_404(iid)
+    body = report.build(inc)
+    return HTMLResponse(
+        body,
+        headers={"Content-Disposition": f'attachment; filename="sentinel-{iid}.html"'},
+    )
+
+
+@app.get("/api/incidents/{iid}/explain/stream")
+async def explain_stream(iid: str) -> StreamingResponse:
+    """Server-sent tokens from the real model; deterministic text if it fails."""
+    inc = _incident_or_404(iid)
+
+    async def gen():
+        try:
+            async for token in rca.stream_explain(inc):
+                yield f"data: {json.dumps({'t': token})}\n\n"
+        except Exception as e:  # a broken model call must not kill the drawer
+            note = f" Live explanation stopped: {str(e)[:120]}"
+            yield f"data: {json.dumps({'t': note})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 # --------------------------------------------------------------------------- #

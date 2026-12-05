@@ -104,6 +104,16 @@ class VerificationResult(BaseModel):
     fallbackSuggested: Optional[str] = None
 
 
+class ImpactEstimate(BaseModel):
+    """Money math straight off the incident clock. Assumptions are printed."""
+
+    minutesDown: float
+    ordersAtRisk: int
+    revenueAtRiskInr: int
+    savedInr: int
+    assumption: str
+
+
 class Incident(BaseModel):
     id: str
     title: str
@@ -125,6 +135,9 @@ class Incident(BaseModel):
     recommendedActions: list[RemediationAction] = Field(default_factory=list)
     verification: Optional[VerificationResult] = None
     mttrSeconds: Optional[int] = None
+    memoryNowPct: int = 0
+    etaSeconds: Optional[int] = None
+    impact: Optional[ImpactEstimate] = None
 
 
 class KnowledgeEntry(BaseModel):
@@ -180,6 +193,8 @@ class KpiMetrics(BaseModel):
     globalUptime: float
     mttrAvgSec: int
     autoHealedCount: int
+    moneySavedInr: int = 0
+    ordersProtected: int = 0
 
 
 class SystemSettings(BaseModel):
@@ -231,3 +246,14 @@ class UpdateSettingsRequest(BaseModel):
     autonomousMode: Optional[bool] = None
     requireApprovalForHighRisk: Optional[bool] = None
     anomalySensitivity: Optional[Literal["standard", "strict", "relaxed"]] = None
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+
+
+class AskAnswer(BaseModel):
+    answer: str
+    model: str
+    source: Literal["llm", "rule_fallback"]
+    citations: list[str] = Field(default_factory=list)

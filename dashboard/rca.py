@@ -139,3 +139,102 @@ def _fallback(incident_type: str, evidence: dict) -> dict:
         "alternative": "Scale the instance up if the leak persists after restart.",
         "source": "rule_fallback",
     }
+
+
+# --------------------------------------------------------------------------- #
+# live explanation stream
+# --------------------------------------------------------------------------- #
+EXPLAIN_SYSTEM = (
+    "You are Sentinel, explaining one incident out loud to a shop owner who is not "
+    "technical. Use only the evidence given. Speak in plain, short sentences. Name "
+    "the real numbers. Say what happened, why the fix works, and what was verified. "
+    "Never invent a metric. Under 110 words. No markdown, no lists, no headings."
+)
+
+
+def _explain_prompt(inc: dict) -> list[dict]:
+    import ask as ask_mod
+
+    ctx = ask_mod.context(inc)
+    return [
+        {"role": "system", "content": EXPLAIN_SYSTEM},
+        {
+            "role": "user",
+            "content": "INCIDENT EVIDENCE:\n" + json.dumps(ctx, indent=2, default=str)
+            + "\n\nExplain this incident.",
+        },
+    ]
+
+
+async def _stream_llm(inc: dict):
+    import httpx
+
+    base = (settings.openai_base_url or "https://api.openai.com/v1").rstrip("/")
+    url = base + "/chat/completions"
+    payload = {
+        "model": settings.openai_model,
+        "temperature": 0.3,
+        "stream": True,
+        "messages": _explain_prompt(inc),
+    }
+    headers = {"Authorization": f"Bearer {settings.openai_api_key}"}
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        async with client.stream("POST", url, json=payload, headers=headers) as r:
+            r.raise_for_status()
+            async for line in r.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if chunk == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(chunk)
+                except json.JSONDecodeError:
+                    continue
+                choices = obj.get("choices") or [{}]
+                delta = choices[0].get("delta") or {}
+                token = delta.get("content")
+                if token:
+                    yield token
+
+
+def _explain_fallback(inc: dict) -> str:
+    ev = inc.get("evidence") or {}
+    ver = inc.get("verification") or {}
+    before = ver.get("before") or {}
+    after = ver.get("after") or {}
+    parts = [str(inc.get("root_cause") or "Sentinel detected rising memory pressure on ShopEasy.")]
+    if ev.get("mem_start_pct") is not None:
+        parts.append(
+            f"Memory climbed from {ev.get('mem_start_pct')}% to {ev.get('mem_now_pct')}% "
+            f"at {ev.get('mem_trend_pct_per_min')}% a minute while requests moved "
+            f"{int(ev.get('requests_delta') or 0):+d}, so the traffic was not the cause."
+        )
+    if inc.get("status") == "recovered" and ver:
+        parts.append(
+            f"The fix restarted the service. Memory fell from {before.get('mem_pct')}% to "
+            f"{after.get('mem_pct')}% and page speed went from {before.get('latency_ms')}ms to "
+            f"{after.get('latency_ms')}ms, checked three times before the incident closed."
+        )
+    else:
+        parts.append("The fix has not been verified yet, so Sentinel is not claiming recovery.")
+    return " ".join(parts)
+
+
+async def stream_explain(inc: dict):
+    """Yield real model tokens; fall back to the stored explanation if the call fails."""
+    if settings.openai_api_key:
+        produced = False
+        try:
+            async for token in _stream_llm(inc):
+                produced = True
+                yield token
+            if produced:
+                return
+        except Exception:
+            if produced:
+                return
+    text = _explain_fallback(inc)
+    for word in text.split(" "):
+        yield word + " "
+        await asyncio.sleep(0.025)

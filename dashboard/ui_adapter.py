@@ -16,6 +16,7 @@ from models import (
     AgentStep,
     AuditRecord,
     DashboardSnapshot,
+    ImpactEstimate,
     Incident,
     KnowledgeEntry,
     KpiMetrics,
@@ -332,6 +333,8 @@ def _incident(inc: dict) -> Incident:
     mttr = None
     if status == "recovered":
         mttr = max(0, int(inc["updated_at"] - inc["created_at"]))
+    latest = db.latest_sample() or {}
+    active = status in db.ACTIVE_STATUSES
     return Incident(
         id=inc["id"],
         title=TITLE.get(inc["type"], "Service anomaly — ShopEasy storefront"),
@@ -353,6 +356,58 @@ def _incident(inc: dict) -> Incident:
         recommendedActions=_action(inc, status, rec, actions),
         verification=verification,
         mttrSeconds=mttr,
+        memoryNowPct=_i(latest.get("mem_pct")),
+        etaSeconds=_eta_seconds() if active else None,
+        impact=_impact(inc, status),
+    )
+
+
+def _eta_seconds() -> int | None:
+    """Least-squares slope of the real memory window, projected to 100%.
+
+    No slope, no estimate: a flat or falling series returns None instead of a
+    number the detector cannot back up.
+    """
+    pts = [(float(s["ts"]), _f(s.get("mem_pct"))) for s in db.recent_samples(16) if s.get("ts")]
+    if len(pts) < 4:
+        return None
+    t0 = pts[0][0]
+    xs = [p[0] - t0 for p in pts]
+    ys = [p[1] for p in pts]
+    n = len(xs)
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    denom = sum((x - mx) ** 2 for x in xs)
+    if denom <= 0:
+        return None
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / denom
+    if slope <= 0.02:  # under 1.2 points a minute: not a leak
+        return None
+    now = ys[-1]
+    if now >= 99.5:
+        return 0
+    return max(0, min(int((100.0 - now) / slope), 7200))
+
+
+def _impact(inc: dict, status: str) -> ImpactEstimate:
+    """Orders and rupees derived from the incident's own clock, not a script."""
+    end = inc["updated_at"] if status == "recovered" else time.time()
+    minutes = max(0.0, (end - inc["created_at"]) / 60.0)
+    orders = int(round(minutes * settings.orders_per_min))
+    at_risk = int(round(orders * settings.avg_order_inr))
+    manual_min = settings.manual_mttr_s / 60.0
+    saved_min = max(0.0, manual_min - minutes) if status == "recovered" else 0.0
+    saved = int(round(saved_min * settings.orders_per_min * settings.avg_order_inr))
+    return ImpactEstimate(
+        minutesDown=round(minutes, 1),
+        ordersAtRisk=orders,
+        revenueAtRiskInr=at_risk,
+        savedInr=saved,
+        assumption=(
+            f"ShopEasy takes about {settings.orders_per_min:.0f} orders a minute at "
+            f"₹{settings.avg_order_inr:,.0f} each. A person fixing this by hand takes "
+            f"about {manual_min:.0f} minutes."
+        ),
     )
 
 
@@ -392,6 +447,13 @@ def _kpis() -> KpiMetrics:
         if recovered
         else 0
     )
+    saved = 0
+    orders = 0
+    manual_min = settings.manual_mttr_s / 60.0
+    for inc in recovered:
+        mins = max(0.0, (inc["updated_at"] - inc["created_at"]) / 60.0)
+        saved += int(round(max(0.0, manual_min - mins) * settings.orders_per_min * settings.avg_order_inr))
+        orders += int(round(max(0.0, manual_min - mins) * settings.orders_per_min))
     return KpiMetrics(
         activeServers=1,
         activeServersDelta="0",
@@ -404,6 +466,8 @@ def _kpis() -> KpiMetrics:
         globalUptime=_uptime(samples),
         mttrAvgSec=int(mttr),
         autoHealedCount=len(recovered),
+        moneySavedInr=saved,
+        ordersProtected=orders,
     )
 
 
