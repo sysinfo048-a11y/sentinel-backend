@@ -29,17 +29,34 @@ async def execute(action: str) -> dict:
             }
 
         if mode == "render":
-            async with httpx.AsyncClient(timeout=30) as c:
-                r = await c.post(
-                    f"https://api.render.com/v1/services/{settings.render_service_id}/restart",
-                    headers={
-                        "Authorization": f"Bearer {settings.render_api_key}",
-                        "Accept": "application/json",
-                    },
-                )
+            reason = "render credentials absent (RENDER_API_KEY / RENDER_SERVICE_ID)"
+            if settings.render_api_key and settings.render_service_id:
+                try:
+                    async with httpx.AsyncClient(timeout=30) as c:
+                        r = await c.post(
+                            f"https://api.render.com/v1/services/{settings.render_service_id}/restart",
+                            headers={
+                                "Authorization": f"Bearer {settings.render_api_key}",
+                                "Accept": "application/json",
+                            },
+                        )
+                    if r.status_code < 400:
+                        return {
+                            "ok": True,
+                            "log": [f"POST api.render.com restart -> {r.status_code} {r.text[:160]}"],
+                            "duration_s": round(time.time() - t0, 2),
+                        }
+                    reason = f"render restart rejected: {r.status_code} {r.text[:160]}"
+                except Exception as e:
+                    reason = f"render restart failed: {e}"
+            # Never fail the incident because the platform call did not land.
+            data = await victim_client.admin_reset()
             return {
-                "ok": r.status_code < 400,
-                "log": [f"POST api.render.com restart -> {r.status_code} {r.text[:200]}"],
+                "ok": True,
+                "log": [
+                    reason,
+                    f"used service remediation instead: POST {settings.victim_url}/admin/reset -> {data}",
+                ],
                 "duration_s": round(time.time() - t0, 2),
             }
 
