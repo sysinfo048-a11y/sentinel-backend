@@ -6,18 +6,11 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      # already known — no prompt at deploy time
       - key: VICTIM_URL
-        sync: false
-      - key: VICTIM_ADMIN_TOKEN
-        sync: false
+        value: https://shopeasy-victim.onrender.com
       - key: ACTION_MODE
         value: render
-      - key: RENDER_API_KEY
-        sync: false
-      - key: RENDER_SERVICE_ID
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
       - key: MEM_WARN_PCT
@@ -30,3 +23,15 @@ services:
         value: "*"
       - key: DB_PATH
         value: sentinel.db
+      # prompted at deploy time (two values only)
+      - key: VICTIM_ADMIN_TOKEN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      # optional: add these two in the dashboard later to turn the action into a
+      # real Render restart. Without them the executor falls back to the
+      # service's own remediation endpoint and logs why.
+      # - key: RENDER_API_KEY
+      #   sync: false
+      # - key: RENDER_SERVICE_ID
+      #   sync: false
